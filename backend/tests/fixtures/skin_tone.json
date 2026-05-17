@@ -1,0 +1,16 @@
+{
+  "error": null,
+  "results": {
+    "color": {
+      "skin_color": "#9d765c"
+    },
+    "face_quality": {
+      "has_face": true,
+      "area": "good",
+      "frontal": "good",
+      "lighting": "good",
+      "faceangle": "good"
+    }
+  },
+  "task_status": "success"
+}

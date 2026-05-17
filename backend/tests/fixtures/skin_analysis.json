@@ -1,0 +1,85 @@
+{
+  "error": null,
+  "results": {
+    "url": "https://yce-us.s3-accelerate.amazonaws.com/ttl30/458569360181561315/109386310181/v2/aeMNNB0KmUIP8rnQ996tC5Q/6bb531c1-2fdf-4b14-a31f-b1ab79573080.zip?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20260517T010517Z&X-Amz-SignedHeaders=host&X-Amz-Expires=7200&X-Amz-Credential=AKIARB77EV5Y5D7DAE3S%2F20260517%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Signature=59b0c07fe6aada042a976a48b73e806783ea27d33bc9f18aa35eb1d760de54b9"
+  },
+  "task_status": "success",
+  "parsed": {
+    "pore": {
+      "raw_score": 50.86945915222168,
+      "ui_score": 68,
+      "output_mask_name": "pore_output.png"
+    },
+    "wrinkle": {
+      "raw_score": 96.1858868598938,
+      "ui_score": 92,
+      "output_mask_name": "wrinkle_output.png"
+    },
+    "oiliness": {
+      "raw_score": 68.43356323242188,
+      "ui_score": 76,
+      "output_mask_name": "oiliness_output.png"
+    },
+    "radiance": {
+      "raw_score": 81.59032464027405,
+      "ui_score": 81,
+      "output_mask_name": "radiance_output.png"
+    },
+    "redness": {
+      "raw_score": 100.0,
+      "ui_score": 99,
+      "output_mask_name": "redness_output.png"
+    },
+    "dark_circle_v2": {
+      "raw_score": 60.199663043022156,
+      "ui_score": 69,
+      "output_mask_name": "dark_circle_v2_output.png"
+    },
+    "texture": {
+      "raw_score": 76.65296792984009,
+      "ui_score": 75,
+      "output_mask_name": "texture_output.png"
+    },
+    "acne": {
+      "raw_score": 93.98011,
+      "ui_score": 91,
+      "output_mask_name": "acne_output.png"
+    },
+    "age_spot": {
+      "raw_score": 95.33224487304688,
+      "ui_score": 90,
+      "output_mask_name": "age_spot_output.png"
+    },
+    "eye_bag": {
+      "raw_score": 77.55739688873291,
+      "ui_score": 80,
+      "output_mask_name": "eye_bag_output.png"
+    },
+    "moisture": {
+      "raw_score": 52.537089586257935,
+      "ui_score": 71,
+      "output_mask_name": "moisture_output.png"
+    },
+    "skin_type": {
+      "whole": {
+        "skin_type": "Combination",
+        "output_mask_name": "skin_type_output.png"
+      },
+      "t_zone": {
+        "skin_type": "Oily",
+        "output_mask_name": "skin_type_t_zone_output.png"
+      },
+      "u_zone": {
+        "skin_type": "Normal",
+        "output_mask_name": "skin_type_u_zone_output.png"
+      }
+    },
+    "all": {
+      "score": 81.0909090909091
+    },
+    "skin_age": 21,
+    "resize_image": {
+      "image_name": "resize_image.jpg"
+    }
+  }
+}
