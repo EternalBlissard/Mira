@@ -16,6 +16,9 @@ __pycache__/
 venv/
 env/
 
+# API response cache
+backend/cache/
+
 # Test / tooling caches
 .pytest_cache/
 .mypy_cache/
