@@ -15,8 +15,8 @@ log = logging.getLogger("mira.graph")
 
 MODEL_PRIORITY = [
     "nvidia-endpoint/meta-llama-guard-4-12b",
-    "nvidia-endpoint/mistralai-mistral-large-3-675b-instruct-2512",
     "google-gemini/gemini-3.1-flash-lite",
+    "nvidia-endpoint/mistralai-mistral-large-3-675b-instruct-2512",
     "google-gemini/gemini-3.1-flash-lite-preview",
     "nvidia-endpoint/deepseek-ai-DeepSeek-V4-Pro",
 ]
