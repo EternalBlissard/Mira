@@ -1,14 +1,21 @@
 import httpx
 import asyncio
+import hashlib
 import io
 import json
+import logging
 import os
+import time
 import zipfile
+from pathlib import Path
 from urllib.parse import urlparse
 
 
 API_BASE = "https://yce-api-01.makeupar.com"
 MAX_CONCURRENT = 4
+CACHE_DIR = Path(__file__).resolve().parent.parent.parent / "cache"
+
+log = logging.getLogger("mira.perfect_corp")
 
 
 class PerfectCorpError(Exception):
@@ -18,9 +25,18 @@ class PerfectCorpError(Exception):
         super().__init__(f"{code}: {message}")
 
 
+def _cache_key(feature: str, image_url: str, extra: str = "") -> Path:
+    """Deterministic cache path from feature + image URL + optional extra."""
+    h = hashlib.sha256(f"{feature}:{image_url}:{extra}".encode()).hexdigest()[:16]
+    dest = CACHE_DIR / feature
+    dest.mkdir(parents=True, exist_ok=True)
+    return dest / f"{h}.json"
+
+
 class PerfectCorpClient:
-    def __init__(self, api_key: str):
+    def __init__(self, api_key: str, use_cache: bool = True):
         self.api_key = api_key
+        self.use_cache = use_cache
         self._semaphore = asyncio.Semaphore(MAX_CONCURRENT)
 
     def _auth_headers(self) -> dict:
@@ -35,11 +51,14 @@ class PerfectCorpClient:
     async def _api_request(self, method: str, url: str, **kwargs) -> dict:
         """Rate-limited API call with error checking."""
         async with self._semaphore:
+            t0 = time.monotonic()
             async with httpx.AsyncClient(timeout=60) as client:
                 resp = await client.request(method, url, **kwargs)
+                elapsed_ms = (time.monotonic() - t0) * 1000
                 if not resp.is_success:
-                    print(f"[API ERROR] {resp.status_code} {method} {url}")
-                    print(f"[API ERROR] body: {resp.text}")
+                    log.error("%s %s → %d (%.0fms): %s", method, url, resp.status_code, elapsed_ms, resp.text)
+                else:
+                    log.debug("%s %s → %d (%.0fms)", method, url, resp.status_code, elapsed_ms)
                 resp.raise_for_status()
                 body = resp.json()
                 if body.get("error_code"):
@@ -178,13 +197,27 @@ class PerfectCorpClient:
 
     # ── High-level API methods ──────────────────────────────
 
+    def _read_cache(self, path: Path) -> dict | None:
+        if self.use_cache and path.exists():
+            log.info("cache HIT %s", path.name)
+            return json.loads(path.read_text())
+        return None
+
+    def _write_cache(self, path: Path, data: dict) -> None:
+        if self.use_cache:
+            path.write_text(json.dumps(data, indent=2))
+            log.info("cache WRITE %s", path.name)
+
     async def analyze_skin(self, image_url: str) -> dict:
+        cp = _cache_key("skin-analysis", image_url)
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
         file_id = await self._upload_image("skin-analysis", image_url)
         task_id = await self._run_task(
             "skin-analysis",
             {
                 "src_file_id": file_id,
-                # SD-only actions — no hd_ prefix, no mixing
                 "dst_actions": [
                     "acne", "wrinkle", "dark_circle_v2",
                     "redness", "oiliness", "pore",
@@ -197,9 +230,14 @@ class PerfectCorpClient:
         zip_url = result.get("results", {}).get("url")
         if zip_url:
             result["parsed"] = await self._extract_zip_result(zip_url)
+        self._write_cache(cp, result)
         return result
 
     async def analyze_skin_tone(self, image_url: str) -> dict:
+        cp = _cache_key("skin-tone-analysis", image_url)
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
         file_id = await self._upload_image("skin-tone-analysis", image_url)
         task_id = await self._run_task(
             "skin-tone-analysis",
@@ -209,10 +247,14 @@ class PerfectCorpClient:
         zip_url = result.get("results", {}).get("url")
         if zip_url:
             result["parsed"] = await self._extract_zip_result(zip_url)
+        self._write_cache(cp, result)
         return result
 
     async def analyze_face(self, image_url: str) -> dict:
-        """Face attribute analysis. /file/face-attribute 404s in v2.0 — trying face-analysis."""
+        cp = _cache_key("face-analysis", image_url)
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
         file_id = await self._upload_image("face-analysis", image_url)
         task_id = await self._run_task(
             "face-analysis",
@@ -222,36 +264,62 @@ class PerfectCorpClient:
         zip_url = result.get("results", {}).get("url")
         if zip_url:
             result["parsed"] = await self._extract_zip_result(zip_url)
+        self._write_cache(cp, result)
         return result
 
     async def makeup_vto(self, image_url: str, effects: list[dict]) -> dict:
+        extra = json.dumps(effects, sort_keys=True)
+        cp = _cache_key("makeup-vto", image_url, extra)
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
         file_id = await self._upload_image("makeup-vto", image_url)
         task_id = await self._run_task(
             "makeup-vto",
             {"src_file_id": file_id, "effects": effects},
         )
-        return await self._poll_result("makeup-vto", task_id)
+        result = await self._poll_result("makeup-vto", task_id)
+        self._write_cache(cp, result)
+        return result
 
     async def clothes_tryon(self, person_url: str, template_id: str) -> dict:
+        cp = _cache_key("cloth", person_url, template_id)
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
         file_id = await self._upload_image("cloth", person_url)
         task_id = await self._run_task(
             "cloth",
             {"src_file_id": file_id, "template_id": template_id},
         )
-        return await self._poll_result("cloth", task_id)
+        result = await self._poll_result("cloth", task_id)
+        self._write_cache(cp, result)
+        return result
 
     async def hairstyle_gen(self, image_url: str, template_id: str) -> dict:
+        cp = _cache_key("hair-style", image_url, template_id)
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
         file_id = await self._upload_image("hair-style", image_url)
         task_id = await self._run_task(
             "hair-style",
             {"src_file_id": file_id, "template_id": template_id},
         )
-        return await self._poll_result("hair-style", task_id)
+        result = await self._poll_result("hair-style", task_id)
+        self._write_cache(cp, result)
+        return result
 
     async def get_templates(self, feature: str) -> list:
+        cp = _cache_key("templates", feature)
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
         body = await self._api_request(
             "GET",
             f"{API_BASE}/s2s/v2.0/task/template/{feature}",
             headers=self._json_headers(),
         )
-        return body["data"]["templates"]
+        templates = body["data"]["templates"]
+        self._write_cache(cp, templates)
+        return templates
