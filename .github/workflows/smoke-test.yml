@@ -1,0 +1,59 @@
+name: Smoke Test – Mira Agent
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'devweek_28may/Mira/**'
+
+jobs:
+  smoke:
+    name: Run agent smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    defaults:
+      run:
+        working-directory: devweek_28may/Mira
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Write .env from secrets
+        run: |
+          cat <<EOF > .env
+          TRUEFOUNDRY_GATEWAY_URL=${{ secrets.TRUEFOUNDRY_GATEWAY_URL }}
+          TRUEFOUNDRY_API_KEY=${{ secrets.TRUEFOUNDRY_API_KEY }}
+          PERFECT_CORP_API_KEY=${{ secrets.PERFECT_CORP_API_KEY }}
+          PERFECT_CORP_API_SECRET_KEY=${{ secrets.PERFECT_CORP_API_SECRET_KEY }}
+          DATABASE_URL=${{ secrets.DATABASE_URL }}
+          EOF
+
+      - name: Run smoke test
+        env:
+          TEST_IMAGE_URL: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?w=800"
+        run: python scripts/test_agent.py
+
+      - name: Annotate PR on failure
+        if: failure()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '❌ **Smoke test failed.** Check the [Actions run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) for logs.'
+            })
