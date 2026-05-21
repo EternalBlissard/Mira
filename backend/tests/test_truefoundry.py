@@ -45,6 +45,11 @@ SAFETY_MODEL = {
     "desc": "Llama Guard 4 12B (NVIDIA) — safety classifier",
 }
 
+EMBEDDING_MODEL = {
+    "name": "google-gemini/gemini-embedding-2",
+    "desc": "Gemini Embedding 2 (Google) — 3072d embeddings",
+}
+
 
 async def test_chat_model(client: AsyncOpenAI, model: dict) -> bool:
     try:
@@ -110,6 +115,21 @@ async def test_streaming(client: AsyncOpenAI) -> bool:
         print(f"    error: {e}")
         return False
 
+async def test_embedding(client: AsyncOpenAI) -> bool:
+    try:
+        resp = await client.embeddings.create(
+            model=EMBEDDING_MODEL["name"],
+            input="lightweight moisturizer for oily skin",
+        )
+        vec = resp.data[0].embedding
+        dims = len(vec)
+        print(f"  ✓ {EMBEDDING_MODEL['desc']}")
+        print(f"    dimensions: {dims}, first 5: {vec[:5]}")
+        return True
+    except Exception as e:
+        print(f"  ✗ {EMBEDDING_MODEL['desc']}")
+        print(f"    error: {e}")
+        return False
 
 async def smoke_test():
     gateway_url = os.environ.get("TRUEFOUNDRY_GATEWAY_URL")
@@ -127,22 +147,29 @@ async def smoke_test():
 
     # ── Chat models ───────────────────────────────────────
     for i, model in enumerate(CHAT_MODELS, 1):
-        print(f"\n[{i}/{len(CHAT_MODELS) + 2}] {model['desc']}...")
+        print(f"\n[{i}/{len(CHAT_MODELS) + 3}] {model['desc']}...")
         ok = await test_chat_model(client, model)
         passed += ok
         failed += (not ok)
 
     # ── Safety model ──────────────────────────────────────
     idx = len(CHAT_MODELS) + 1
-    print(f"\n[{idx}/{len(CHAT_MODELS) + 2}] {SAFETY_MODEL['desc']}...")
+    print(f"\n[{idx}/{len(CHAT_MODELS) + 3}] {SAFETY_MODEL['desc']}...")
     ok = await test_safety_model(client)
     passed += ok
     failed += (not ok)
 
     # ── Streaming ─────────────────────────────────────────
     idx += 1
-    print(f"\n[{idx}/{len(CHAT_MODELS) + 2}] Streaming test...")
+    print(f"\n[{idx}/{len(CHAT_MODELS) + 3}] Streaming test...")
     ok = await test_streaming(client)
+    passed += ok
+    failed += (not ok)
+    
+    # ── Embedding model ────────────────────────────────────
+    idx += 1
+    print(f"\n[{idx}/{len(CHAT_MODELS) + 3}] {EMBEDDING_MODEL['desc']}...")
+    ok = await test_embedding(client)
     passed += ok
     failed += (not ok)
 

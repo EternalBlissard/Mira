@@ -1,19 +1,18 @@
--- Enable pgvector extension (run once)
-CREATE EXTENSION IF NOT EXISTS vector;
+DROP TABLE products;
 
 CREATE TABLE products (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,
   brand TEXT NOT NULL,
-  category TEXT NOT NULL,        -- 'makeup' | 'skincare' | 'fashion' | 'hair'
+  category TEXT NOT NULL,
   subcategory TEXT,
   price DECIMAL(10,2),
   description TEXT NOT NULL,
   ingredients TEXT,
-  skin_types TEXT[],             -- e.g. {'oily','combination'}
+  skin_types TEXT[],
   image_url TEXT,
   affiliate_url TEXT,
   embedding vector(1536)
 );
 
-CREATE INDEX ON products USING ivfflat (embedding vector_cosine_ops) WITH (lists = 20);
+CREATE INDEX ON products USING hnsw (embedding vector_cosine_ops);
