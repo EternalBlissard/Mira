@@ -8,6 +8,7 @@ import os
 from langchain_core.tools import tool
 
 from app.services.perfect_corp import PerfectCorpClient
+from app.services.product_catalog import search_products as _catalog_search
 
 log = logging.getLogger("mira.tools")
 
@@ -68,39 +69,17 @@ async def try_on_makeup(image_url: str, effects: str) -> dict:
     }
 
 
-HARDCODED_PRODUCTS = [
-    {"id": "p1", "name": "Hydrating Glow Serum", "brand": "GlowLab", "category": "skincare", "price": 34.99, "tags": ["hydration", "radiance", "dry_skin"]},
-    {"id": "p2", "name": "Matte Velvet Lipstick - Ruby", "brand": "LuxLip", "category": "makeup", "price": 22.00, "tags": ["lipstick", "matte", "red"]},
-    {"id": "p3", "name": "Anti-Acne Clearing Gel", "brand": "ClearSkin", "category": "skincare", "price": 18.50, "tags": ["acne", "oily_skin", "pore"]},
-    {"id": "p4", "name": "SPF 50 Daily Sunscreen", "brand": "SunShield", "category": "skincare", "price": 28.00, "tags": ["sunscreen", "spf", "daily"]},
-    {"id": "p5", "name": "Vitamin C Brightening Cream", "brand": "GlowLab", "category": "skincare", "price": 42.00, "tags": ["brightening", "dark_spots", "radiance"]},
-    {"id": "p6", "name": "Smoky Eye Palette", "brand": "LuxLip", "category": "makeup", "price": 38.00, "tags": ["eyeshadow", "smoky", "palette"]},
-    {"id": "p7", "name": "Retinol Night Repair Serum", "brand": "ClearSkin", "category": "skincare", "price": 55.00, "tags": ["wrinkle", "anti_aging", "night"]},
-    {"id": "p8", "name": "Dewy Finish Foundation - Medium", "brand": "GlowLab", "category": "makeup", "price": 32.00, "tags": ["foundation", "dewy", "medium"]},
-]
-
-
 @tool
 async def search_products(query: str, category: str = "") -> list[dict]:
-    """Search for beauty products by keyword. Returns top 3 matches.
-    Optional category filter: 'skincare' or 'makeup'."""
-    q = query.lower()
-    scored = []
-    for p in HARDCODED_PRODUCTS:
-        if category and p["category"] != category.lower():
-            continue
-        score = sum(1 for tag in p["tags"] if tag in q)
-        if q in p["name"].lower() or q in p["brand"].lower():
-            score += 2
-        for word in q.split():
-            if any(word in tag for tag in p["tags"]):
-                score += 1
-        if score > 0:
-            scored.append((score, p))
-    scored.sort(key=lambda x: -x[0])
-    results = [p for _, p in scored[:3]]
-    if not results:
-        results = HARDCODED_PRODUCTS[:3]
+    """Search the product catalog by semantic similarity.
+    Returns top 5 matches. Optional category filter:
+    'makeup', 'skincare', 'fashion', or 'hair'."""
+    cat = category.strip() or None
+    try:
+        results = await _catalog_search(query, category=cat, limit=5)
+    except Exception as e:
+        log.error("Product search failed: %s", str(e)[:200])
+        return [{"error": "Product search temporarily unavailable"}]
     return results
 
 
