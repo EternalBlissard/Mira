@@ -1,39 +1,41 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useChat } from "@/hooks/useChat";          // add this import
+import { useChat } from "@/hooks/useChat";
 import PhotoUpload from "@/components/PhotoUpload";
 import ChatUI from "@/components/ChatUI";
 import LookCardPanel from "@/components/LookCardPanel";
 import TryOnCarousel from "@/components/TryOnCarousel";
-import type { SavedItem, TryOnResult } from "@/lib/types";   // add TryOnResult
+import type { SavedItem, TryOnResult } from "@/lib/types";
 
 export default function Home() {
+  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [tryOnResults, setTryOnResults] = useState<TryOnResult[]>([]);
 
-  // ← ADD HERE
   const { messages, isStreaming, sendMessage } = useChat(
     uploadedImageUrl,
     (result) => setTryOnResults((prev) => [...prev, result])
   );
-  
-  // TEMP: remove after testing
+
+  // fires only after confirmation, after useChat has the new imageUrl
   useEffect(() => {
-    if (!uploadedImageUrl) return;
-    setTryOnResults([{
-      id: "test-1",
-      beforeUrl: uploadedImageUrl,
-      afterUrl: uploadedImageUrl,
-      productName: "Red Matte Lipstick",
-      productPrice: 24.99,
-    }]);
-  }, [uploadedImageUrl]);
+    if (uploadedImageUrl && messages.length === 0) {
+      sendMessage("Here's my photo, what do you think?");
+    }
+  }, [uploadedImageUrl]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const handleConfirm = () => {
+    if (pendingImageUrl) setUploadedImageUrl(pendingImageUrl);
+  };
 
+  const handleRetake = () => {
+    setPendingImageUrl(null);
+    setUploadedImageUrl(null); // also clear confirmed so dropzone remounts
+  };
 
-  const handleSaveItem =  (item: SavedItem) => {
+  const handleSaveItem = (item: SavedItem) => {
     setSavedItems((prev) =>
       prev.some((i) => i.id === item.id) ? prev : [...prev, item]
     );
@@ -47,14 +49,34 @@ export default function Home() {
         <p className="text-sm text-[var(--text-secondary)]">
           Upload a selfie to get started
         </p>
-        <PhotoUpload onUpload={setUploadedImageUrl} />
-        {/* {uploadedImageUrl && (
-          <img
-            src={uploadedImageUrl}
-            alt="Uploaded"
-            className="rounded-lg w-full object-cover"
-          />
-        )} */}
+
+        {/* Hide the dropzone once confirmed */}
+        {!uploadedImageUrl && (
+          <PhotoUpload onUpload={setPendingImageUrl} />
+        )}
+
+        {/* Confirmation buttons only — no second img */}
+        {pendingImageUrl && !uploadedImageUrl && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm text-[var(--text-secondary)]">Look good?</p>
+            <div className="flex gap-2">
+              <button
+                onClick={handleConfirm}
+                className="flex-1 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
+              >
+                Yes, use this
+              </button>
+              {uploadedImageUrl && (
+                <button
+                  onClick={handleRetake}
+                  className="text-xs text-[var(--text-secondary)] underline self-start hover:text-[var(--accent)]"
+                >
+                  Replace photo
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Center: Chat */}
@@ -88,4 +110,3 @@ export default function Home() {
     </main>
   );
 }
-
