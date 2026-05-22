@@ -41,6 +41,11 @@ export default function Home() {
     );
   };
 
+  const handlePhotoUploaded = (url: string) => {
+    setUploadedImageUrl(null);  // clear confirmed state so confirmation reappears
+    setPendingImageUrl(url);
+  };
+
   return (
     <main className="flex h-screen">
       {/* Left: Upload */}
@@ -50,12 +55,10 @@ export default function Home() {
           Upload a selfie to get started
         </p>
 
-        {/* Hide the dropzone once confirmed */}
-        {!uploadedImageUrl && (
-          <PhotoUpload onUpload={setPendingImageUrl} />
-        )}
+       {/* Always mounted — keeps its internal preview alive */}
+        <PhotoUpload onUpload={handlePhotoUploaded} />
 
-        {/* Confirmation buttons only — no second img */}
+        {/* Step 2: confirm before firing the chat */}
         {pendingImageUrl && !uploadedImageUrl && (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-[var(--text-secondary)]">Look good?</p>
@@ -66,16 +69,24 @@ export default function Home() {
               >
                 Yes, use this
               </button>
-              {uploadedImageUrl && (
-                <button
-                  onClick={handleRetake}
-                  className="text-xs text-[var(--text-secondary)] underline self-start hover:text-[var(--accent)]"
-                >
-                  Replace photo
-                </button>
-              )}
+              <button
+                onClick={handleRetake}
+                className="flex-1 py-2 rounded-lg border border-[var(--border)] text-sm text-[var(--text-secondary)] hover:border-[var(--accent)] transition-colors"
+              >
+                Retake
+              </button>
             </div>
           </div>
+        )}
+
+        {/* Step 3: confirmed — show replace option */}
+        {uploadedImageUrl && (
+          <button
+            onClick={handleRetake}
+            className="text-xs text-[var(--text-secondary)] underline self-start hover:text-[var(--accent)]"
+          >
+            Replace photo
+          </button>
         )}
       </section>
 

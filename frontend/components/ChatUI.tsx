@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SavedItem, Message } from "@/lib/types";
+import ToolStatusBadge from "./ToolStatusBadge";
 
 interface Props {
     imageUrl: string | null;
@@ -49,11 +50,12 @@ interface Props {
                   : "bg-white border border-[var(--border)] text-gray-900 rounded-bl-sm",
               ].join(" ")}
             >
-              {msg.toolStatus && (
+              {/* {msg.toolStatus && (
                 <p className="text-xs opacity-60 italic mb-1 animate-pulse">
                   {msg.toolStatus}
                 </p>
-              )}
+              )} */}
+              {msg.toolStatus && <ToolStatusBadge tool={msg.toolStatus} />}
               {msg.content}
               {msg.isStreaming && (
                 <span className="inline-block w-1.5 h-3.5 bg-current opacity-70 animate-pulse ml-0.5 align-middle" />
