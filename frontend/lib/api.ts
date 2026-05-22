@@ -10,7 +10,8 @@ export async function uploadPhoto(file: File): Promise<{ url: string }> {
   });
 
   if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
-  return res.json();
+  const data = await res.json();
+  return { url: data.image_url ?? data.url };
 }
 
 export function createChatStream(

@@ -23,12 +23,14 @@ export default function LookCardPanel({ items }: Props) {
         <ul className="space-y-2">
           {items.map((item) => (
             <li key={item.id} className="flex gap-2 items-center">
-              <img src={item.imageUrl} alt="" className="w-10 h-10 rounded object-cover" />
-              <div>
-                <p className="text-sm font-medium">{item.productName}</p>
-                {item.price && <p className="text-xs text-[var(--text-secondary)]">${item.price}</p>}
-              </div>
-            </li>
+            <div style={{width: '80px', height: '80px', minWidth: '80px', minHeight: '80px'}} className="rounded overflow-hidden flex-shrink-0">
+              <img src={item.imageUrl} alt="" className="w-full h-full object-cover object-top" />
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium truncate">{item.productName}</p>
+              {item.price && <p className="text-xs text-[var(--text-secondary)]">${item.price}</p>}
+            </div>
+          </li>
           ))}
         </ul>
       )}

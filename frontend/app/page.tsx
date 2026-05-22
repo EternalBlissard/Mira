@@ -1,16 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useChat } from "@/hooks/useChat";          // add this import
 import PhotoUpload from "@/components/PhotoUpload";
 import ChatUI from "@/components/ChatUI";
 import LookCardPanel from "@/components/LookCardPanel";
-import type { SavedItem } from "@/lib/types";
+import TryOnCarousel from "@/components/TryOnCarousel";
+import type { SavedItem, TryOnResult } from "@/lib/types";   // add TryOnResult
 
 export default function Home() {
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
+  const [tryOnResults, setTryOnResults] = useState<TryOnResult[]>([]);
 
-  const handleSaveItem = (item: SavedItem) => {
+  // ← ADD HERE
+  const { messages, isStreaming, sendMessage } = useChat(
+    uploadedImageUrl,
+    (result) => setTryOnResults((prev) => [...prev, result])
+  );
+  
+  // TEMP: remove after testing
+  useEffect(() => {
+    if (!uploadedImageUrl) return;
+    setTryOnResults([{
+      id: "test-1",
+      beforeUrl: uploadedImageUrl,
+      afterUrl: uploadedImageUrl,
+      productName: "Red Matte Lipstick",
+      productPrice: 24.99,
+    }]);
+  }, [uploadedImageUrl]);
+
+
+
+  const handleSaveItem =  (item: SavedItem) => {
     setSavedItems((prev) =>
       prev.some((i) => i.id === item.id) ? prev : [...prev, item]
     );
@@ -25,27 +48,44 @@ export default function Home() {
           Upload a selfie to get started
         </p>
         <PhotoUpload onUpload={setUploadedImageUrl} />
-        {uploadedImageUrl && (
+        {/* {uploadedImageUrl && (
           <img
             src={uploadedImageUrl}
             alt="Uploaded"
             className="rounded-lg w-full object-cover"
           />
-        )}
+        )} */}
       </section>
 
       {/* Center: Chat */}
-      <section className="flex-1 flex flex-col">
-        <ChatUI
-          imageUrl={uploadedImageUrl}
-          onSaveItem={handleSaveItem}
-        />
-      </section>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex-1 min-h-0">
+          <ChatUI
+            imageUrl={uploadedImageUrl}
+            onSaveItem={handleSaveItem}
+            messages={messages}
+            isStreaming={isStreaming}
+            sendMessage={sendMessage}
+          />
+        </div>
+        {tryOnResults.length > 0 && (
+          <div className="h-72 border-t border-[var(--border)] overflow-y-auto flex-shrink-0">
+            <TryOnCarousel
+              results={tryOnResults}
+              onSaveItem={handleSaveItem}
+              onTryAnother={(productName) =>
+                sendMessage(`Try something else instead of ${productName}`)
+              }
+            />
+          </div>
+        )}
+      </div>
 
       {/* Right: Look Card */}
-      <section className="w-72 border-l border-[var(--border)] bg-white">
+      <section className="w-72 border-l border-[var(--border)] p-4 flex flex-col gap-4 bg-white overflow-y-auto">
         <LookCardPanel items={savedItems} />
       </section>
     </main>
   );
 }
+
