@@ -21,7 +21,7 @@ export default function Home() {
     );
   };
 
-  const { messages, isStreaming, sendMessage, error, retryLast } = useChat(
+  const { messages, isStreaming, sendMessage, error, retryLast, sessionId } = useChat(
     uploadedImageUrl,
     (result) => {
       console.log("TryOn result added:", result.productName);
@@ -126,7 +126,7 @@ export default function Home() {
 
       {/* Right: Look Card */}
       <section className="w-72 border-l border-[var(--border)] p-4 flex flex-col gap-4 bg-white overflow-y-auto">
-        <LookCardPanel items={savedItems} />
+        <LookCardPanel items={savedItems} sessionId={sessionId} />
       </section>
     </main>
   );

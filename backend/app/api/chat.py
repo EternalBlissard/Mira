@@ -29,10 +29,6 @@ async def chat(request: ChatRequest):
     initial_state = {
         "messages": [HumanMessage(content=content)],
         "user_image_url": request.image_url,
-        "beauty_profile": None,
-        "tryon_results": [],
-        "look_card_items": [],
-        "session_id": request.session_id,
     }
 
     async def event_generator():

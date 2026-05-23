@@ -184,7 +184,7 @@ onLookCardAdd?: (item: SavedItem) => void,){
     }
   }, [sendMessage]);
   
-  return { messages, isStreaming, error, sendMessage, retryLast };
+  return { messages, isStreaming, error, sendMessage, retryLast, sessionId: sessionId.current };
 }
 
 
