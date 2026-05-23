@@ -113,13 +113,21 @@ onLookCardAdd?: (item: SavedItem) => void,){
                       });
                   } catch { /* ignore parse errors */ }
                 }
-                else if (payload.tool === "try_on_makeup" && payload.image_url) {
+                else if (
+                  (payload.tool === "try_on_makeup" || payload.tool === "try_on_clothes" || payload.tool === "try_on_hairstyle")
+                  && payload.image_url
+                ) {
                     lastTryOnUrl.current = payload.image_url;
+                    const name = payload.tool === "try_on_makeup"
+                      ? `${payload.makeup_type ?? "Lipstick"} ${payload.color ?? ""}`.trim()
+                      : payload.tool === "try_on_clothes"
+                      ? "Clothing Try-On"
+                      : "Hairstyle Try-On";
                     onTryOnResultRef.current?.({
                       id: crypto.randomUUID(),
                       beforeUrl: imageUrl ?? "",
                       afterUrl: payload.image_url,
-                      productName: `${payload.makeup_type ?? "Lipstick"} ${payload.color ?? ""}`.trim(),
+                      productName: name,
                 });
                 setMessages((prev) =>
                   prev.map((m) =>

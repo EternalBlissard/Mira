@@ -159,13 +159,31 @@ async def search_products(query: str, category: str = "") -> list[dict]:
 
 
 @tool
-async def try_on_clothes(image_url: str, template_id: str) -> dict:
-    """Virtual try-on for clothing. Provide the person's photo URL and
-    a clothing template_id (get IDs from list_templates)."""
+async def try_on_clothes(
+    image_url: str,
+    template_id: str = "",
+    clothing_image_url: str = "",
+    garment_category: str = "full_body",
+) -> dict:
+    """Virtual try-on for clothing. Provide the person's full-body photo URL and EITHER:
+    - template_id: a pre-built outfit template (get IDs from list_templates), OR
+    - clothing_image_url: any public URL of a clothing product image.
+    garment_category: 'full_body', 'upper_body', or 'lower_body' (default: full_body)."""
     client = _get_client()
-    result = await client.clothes_tryon(image_url, template_id)
+    if not template_id and not clothing_image_url:
+        return {"error": "Provide either template_id or clothing_image_url"}
+    result = await client.clothes_tryon_v3(
+        image_url,
+        template_id=template_id,
+        ref_file_url=clothing_image_url,
+        garment_category=garment_category,
+    )
+    log.info("cloth-v3 raw result keys: %s", list(result.keys()) if isinstance(result, dict) else type(result))
+    log.info("cloth-v3 raw result: %s", json.dumps(result, indent=2, default=str)[:2000])
+    url = _extract_result_url(result)
+    log.info("cloth-v3 extracted URL: %s", url or "(empty)")
     return {
-        "image_url": _extract_result_url(result),
+        "image_url": url,
         "task_id": result.get("task_id", ""),
     }
 

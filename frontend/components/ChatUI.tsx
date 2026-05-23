@@ -10,11 +10,10 @@ interface Props {
     messages: Message[];
     isStreaming: boolean;
     sendMessage: (text: string) => void;
-    retryLast: () => void;   // ← add
+    retryLast: () => void;
   }
   
   export default function ChatUI({ imageUrl, onSaveItem, messages, isStreaming, sendMessage, retryLast }: Props) {
-    // remove the useChat() call that's currently here {
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -51,15 +50,10 @@ interface Props {
                   : "bg-white border border-[var(--border)] text-gray-900 rounded-bl-sm",
               ].join(" ")}
             >
-              {/* {msg.toolStatus && (
-                <p className="text-xs opacity-60 italic mb-1 animate-pulse">
-                  {msg.toolStatus}
-                </p>
-              )} */}
               {msg.toolStatus && <ToolStatusBadge tool={msg.toolStatus} />}
               <ReactMarkdown>{msg.content}</ReactMarkdown>
               {msg.images?.map((url, i) => (
-                  <img key={i} src={url} alt="try-on result" className="mt-2 rounded-lg max-w-full" />
+                  <img key={i} src={url} alt="try-on result" className="mt-2 rounded-lg max-w-[200px] max-h-64 object-contain" />
               ))}
               {msg.isError && (
                 <button

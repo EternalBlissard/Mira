@@ -112,7 +112,7 @@ export default function Home() {
           />
         </div>
         {tryOnResults.length > 0 && (
-          <div className="h-72 border-t border-[var(--border)] overflow-y-auto flex-shrink-0">
+          <div className="h-80 border-t border-[var(--border)] overflow-y-auto flex-shrink-0">
             <TryOnCarousel
               results={tryOnResults}
               onSaveItem={handleSaveItem}
