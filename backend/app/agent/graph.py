@@ -81,6 +81,20 @@ def _extract_state_updates(state: MiraState) -> dict:
                 "color": data.get("color", ""),
             })
 
+        elif tool_name == "try_on_clothes" and data.get("image_url"):
+            new_tryons.append({
+                "image_url": data["image_url"],
+                "makeup_type": "Clothing Try-On",
+                "color": "",
+            })
+
+        elif tool_name == "try_on_hairstyle" and data.get("image_url"):
+            new_tryons.append({
+                "image_url": data["image_url"],
+                "makeup_type": "Hairstyle Try-On",
+                "color": "",
+            })
+
         elif tool_name == "analyze_beauty_profile":
             normalized = {}
             for k, v in data.items():
@@ -151,10 +165,16 @@ def _extract_state_updates(state: MiraState) -> dict:
         updates["beauty_profile"] = new_beauty_profile
     if new_tryons:
         existing_tryons = state.get("tryon_results") or []
-        updates["tryon_results"] = existing_tryons + new_tryons
+        existing_urls = {t["image_url"] for t in existing_tryons}
+        new_tryons = [t for t in new_tryons if t["image_url"] not in existing_urls]
+        if new_tryons:
+            updates["tryon_results"] = existing_tryons + new_tryons
     if new_items:
         existing_items = state.get("look_card_items") or []
-        updates["look_card_items"] = existing_items + new_items
+        existing_names = {i["name"] for i in existing_items}
+        new_items = [i for i in new_items if i["name"] not in existing_names]
+        if new_items:
+            updates["look_card_items"] = existing_items + new_items
     return updates
 
 
