@@ -66,38 +66,48 @@ async def analyze_beauty_profile(image_url: str) -> dict:
 
 @tool
 async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333") -> dict:
-    """Apply virtual makeup to a photo.
-    makeup_type: 'lipstick', 'blush', 'eyeshadow', 'foundation', etc.
-    color: hex color code like '#CC3333'."""
+    """Apply virtual makeup to a photo. Multiple types can be combined with commas.
+    makeup_type: 'lipstick', 'blush', or 'lipstick,blush' for combined looks.
+    color: hex color code like '#CC3333' (applied to all effects)."""
     client = _get_client()
 
-    effect_map = {
-        "lipstick": {
-            "category": "lip_color",
-            "shape": {"name": "original"},
-            "style": {"type": "full"},
-            "palettes": [{
-                "color": color,
-                "texture": "matte",
-                "colorIntensity": 80,
-            }],
-        },
-        "blush": {
-            "category": "blush",
-            "pattern": {"name": "Circle1"},
-            "palettes": [{
-                "color": color,
-                "texture": "matte",
-                "colorIntensity": 50,
-            }],
-        },
-    }
-    effect = effect_map.get(makeup_type.lower())
-    if not effect:
-        return {"error": f"Unsupported makeup type: {makeup_type}. Use: {list(effect_map.keys())}"}
+    def _build_effect(mt: str, col: str) -> dict | None:
+        effect_map = {
+            "lipstick": {
+                "category": "lip_color",
+                "shape": {"name": "original"},
+                "style": {"type": "full"},
+                "palettes": [{
+                    "color": col,
+                    "texture": "matte",
+                    "colorIntensity": 80,
+                }],
+            },
+            "blush": {
+                "category": "blush",
+                "pattern": {"name": "Circle1"},
+                "palettes": [{
+                    "color": col,
+                    "texture": "matte",
+                    "colorIntensity": 50,
+                }],
+            },
+        }
+        return effect_map.get(mt.lower())
+
+    types = [t.strip() for t in makeup_type.split(",")]
+    effects = []
+    for mt in types:
+        effect = _build_effect(mt, color)
+        if effect:
+            effects.append(effect)
+
+    if not effects:
+        supported = ["lipstick", "blush"]
+        return {"error": f"Unsupported makeup type: {makeup_type}. Use: {supported}"}
 
     try:
-        result = await client.makeup_vto(image_url, [effect])
+        result = await client.makeup_vto(image_url, effects)
     except Exception as e:
         log.error("Makeup VTO failed: %s", str(e)[:200])
         return {"error": f"Makeup try-on failed: {str(e)[:100]}", "makeup_type": makeup_type, "color": color}

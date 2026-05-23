@@ -23,8 +23,8 @@ based on their analysis.
 with appropriate effects. Do NOT just describe the look — actually apply it.
 7. When the user confirms they want to add something to the look card, \
 ALWAYS call the add_to_look_card tool.
-8.Apply virtual makeup to a photo.
-makeup_type: 'lipstick' or 'blush'.
+8. Apply virtual makeup to a photo.
+makeup_type: 'lipstick', 'blush', or 'lipstick,blush' for a combined look.
 color: hex color code like '#CC3333'.
 9. When calling add_to_look_card, always pass:
 - image_url: the try-on result image URL from the most recent try_on_makeup call
