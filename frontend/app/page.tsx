@@ -15,9 +15,19 @@ export default function Home() {
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [tryOnResults, setTryOnResults] = useState<TryOnResult[]>([]);
 
+  const handleSaveItem = (item: SavedItem) => {
+    setSavedItems((prev) =>
+      prev.some((i) => i.id === item.id) ? prev : [...prev, item]
+    );
+  };
+
   const { messages, isStreaming, sendMessage, error, retryLast } = useChat(
     uploadedImageUrl,
-    (result) => setTryOnResults((prev) => [...prev, result])
+    (result) => {
+      console.log("TryOn result added:", result.productName);
+      setTryOnResults((prev) => [...prev, result]);
+    },
+    handleSaveItem
   );
 
   useEffect(() => {
@@ -38,12 +48,6 @@ export default function Home() {
   const handleRetake = () => {
     setPendingImageUrl(null);
     setUploadedImageUrl(null); // also clear confirmed so dropzone remounts
-  };
-
-  const handleSaveItem = (item: SavedItem) => {
-    setSavedItems((prev) =>
-      prev.some((i) => i.id === item.id) ? prev : [...prev, item]
-    );
   };
 
   const handlePhotoUploaded = (url: string) => {

@@ -1,13 +1,19 @@
 import { useCallback, useRef, useState } from "react";
-import type { Message, TryOnResult } from "@/lib/types";
+import type { Message, TryOnResult, SavedItem } from "@/lib/types";
+
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnResult) => void){
+export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnResult) => void,
+onLookCardAdd?: (item: SavedItem) => void,){
   const [messages, setMessages] = useState<Message[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sessionId = useRef(crypto.randomUUID());
+  const onTryOnResultRef = useRef(onTryOnResult);
+  onTryOnResultRef.current = onTryOnResult;
+  const onLookCardAddRef = useRef(onLookCardAdd);
+  onLookCardAddRef.current = onLookCardAdd;
 
   const lastUserText = useRef<string>("");
 
@@ -85,18 +91,38 @@ export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnR
                   )
                 );
               } else if (currentEventType === "tool_end") {
+                console.log("tool_end:", payload.tool, "image_url:", payload.image_url);
                 setMessages((prev) =>
                   prev.map((m) =>
                     m.id === assistantId ? { ...m, toolStatus: undefined } : m
                   )
                 );
-                if (payload.tool === "virtual_tryon" && payload.result) {
-                    onTryOnResult?.({
+                // in useChat.ts tool_end handler:
+                if (payload.tool === "add_to_look_card") {
+                  try {
+                      const item = JSON.parse(payload.result);  // result is stringified dict
+                      onLookCardAddRef.current?.({
+                          id: crypto.randomUUID(),
+                          imageUrl: item.item?.image_url ?? "",
+                          productName: `${payload.makeup_type ?? "Makeup"} ${payload.color ?? ""}`.trim(),
+                          price: item.item?.metadata?.price,
+                      });
+                  } catch { /* ignore parse errors */ }
+                }
+                else if (payload.tool === "try_on_makeup" && payload.image_url) {
+                    onTryOnResultRef.current?.({
                       id: crypto.randomUUID(),
                       beforeUrl: imageUrl ?? "",
-                      afterUrl: payload.result, // or parse the URL from result string
-                      productName: "Try-on result",
+                      afterUrl: payload.image_url, // or parse the URL from result string
+                      productName: `${payload.makeup_type ?? "Lipstick"} ${payload.color ?? ""}`.trim(),
                 });
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId
+                        ? { ...m, images: [...(m.images ?? []), payload.image_url] }
+                        : m
+                  )
+                );
               } 
             }else if (currentEventType === "done") {
                 setMessages((prev) =>
@@ -110,11 +136,11 @@ export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnR
               setError(msg);
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === assistantId
-                    ? { ...m, content: msg, isStreaming: false, isError: true }
-                    : m
+                    m.id === assistantId
+                        ? { ...m, content: msg, isStreaming: false, isError: true }
+                        : m
                 )
-              );
+            );
             }
             } catch {
               // non-JSON SSE line, skip
@@ -142,7 +168,7 @@ export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnR
         setIsStreaming(false);
       }
     },
-    [imageUrl, isStreaming]
+    [imageUrl, isStreaming, onTryOnResult, onLookCardAdd]
   );
 
   const retryLast = useCallback(() => {

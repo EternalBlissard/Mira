@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { SavedItem, Message } from "@/lib/types";
 import ToolStatusBadge from "./ToolStatusBadge";
+import ReactMarkdown from 'react-markdown';
 interface Props {
     imageUrl: string | null;
     onSaveItem: (item: SavedItem) => void;
@@ -56,7 +57,10 @@ interface Props {
                 </p>
               )} */}
               {msg.toolStatus && <ToolStatusBadge tool={msg.toolStatus} />}
-              {msg.content}
+              <ReactMarkdown>{msg.content}</ReactMarkdown>
+              {msg.images?.map((url, i) => (
+                  <img key={i} src={url} alt="try-on result" className="mt-2 rounded-lg max-w-full" />
+              ))}
               {msg.isError && (
                 <button
                   onClick={retryLast}
