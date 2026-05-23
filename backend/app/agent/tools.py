@@ -22,12 +22,7 @@ def _extract_result_url(result: dict) -> str:
         data = r[0].get("data", [])
         if data:
             return data[0].get("url", "")
-    return {
-        "image_url": _extract_result_url(result),
-        "task_id": result.get("task_id", ""),
-        "makeup_type": makeup_type,
-        "color": color,
-    }
+    return ""
 
 def _get_client() -> PerfectCorpClient:
     global _client
@@ -95,7 +90,7 @@ async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333"
                 "colorIntensity": 60,
             }],
         },
-}
+    }
     effect = effect_map.get(makeup_type.lower())
     if not effect:
         return {"error": f"Unsupported makeup type: {makeup_type}. Use: {list(effect_map.keys())}"}
@@ -104,6 +99,8 @@ async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333"
     return {
         "image_url": _extract_result_url(result),
         "task_id": result.get("task_id", ""),
+        "makeup_type": makeup_type,
+        "color": color,
     }
 
 

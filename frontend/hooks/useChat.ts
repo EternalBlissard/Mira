@@ -16,6 +16,7 @@ onLookCardAdd?: (item: SavedItem) => void,){
   onLookCardAddRef.current = onLookCardAdd;
 
   const lastUserText = useRef<string>("");
+  const lastTryOnUrl = useRef<string>("");
 
   const sendMessage = useCallback(async (text: string) => {
       if (!text.trim() || isStreaming) return;
@@ -100,20 +101,24 @@ onLookCardAdd?: (item: SavedItem) => void,){
                 // in useChat.ts tool_end handler:
                 if (payload.tool === "add_to_look_card") {
                   try {
-                      const item = JSON.parse(payload.result);  // result is stringified dict
+                      const item = JSON.parse(payload.result);
+                      const imgUrl = item.item?.image_url || lastTryOnUrl.current;
+                      const name = item.item?.metadata?.name
+                        ?? `${payload.makeup_type ?? "Makeup"} ${payload.color ?? ""}`.trim();
                       onLookCardAddRef.current?.({
                           id: crypto.randomUUID(),
-                          imageUrl: item.item?.image_url ?? "",
-                          productName: `${payload.makeup_type ?? "Makeup"} ${payload.color ?? ""}`.trim(),
+                          imageUrl: imgUrl,
+                          productName: name,
                           price: item.item?.metadata?.price,
                       });
                   } catch { /* ignore parse errors */ }
                 }
                 else if (payload.tool === "try_on_makeup" && payload.image_url) {
+                    lastTryOnUrl.current = payload.image_url;
                     onTryOnResultRef.current?.({
                       id: crypto.randomUUID(),
                       beforeUrl: imageUrl ?? "",
-                      afterUrl: payload.image_url, // or parse the URL from result string
+                      afterUrl: payload.image_url,
                       productName: `${payload.makeup_type ?? "Lipstick"} ${payload.color ?? ""}`.trim(),
                 });
                 setMessages((prev) =>

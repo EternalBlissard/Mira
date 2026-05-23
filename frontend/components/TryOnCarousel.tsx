@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { TryOnResult, SavedItem } from "@/lib/types";
 
 interface Props {
@@ -12,8 +12,17 @@ interface Props {
 export default function TryOnCarousel({ results, onSaveItem, onTryAnother }: Props) {
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [view, setView] = useState<Record<string, "before" | "after">>({});
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ left: scrollRef.current.scrollWidth, behavior: "smooth" });
+  }, [results.length]);
 
   if (results.length === 0) return null;
+
+  const scroll = (dir: "left" | "right") => {
+    scrollRef.current?.scrollBy({ left: dir === "left" ? -220 : 220, behavior: "smooth" });
+  };
 
   const handleSave = (result: TryOnResult) => {
     if (saved.has(result.id)) return;
@@ -39,7 +48,15 @@ export default function TryOnCarousel({ results, onSaveItem, onTryAnother }: Pro
         Try-On Results
       </p>
 
-      <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin">
+      <div className="relative group">
+        <button
+          onClick={() => scroll("left")}
+          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 border border-[var(--border)] rounded-full w-8 h-8 flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+        >
+          &#8249;
+        </button>
+
+        <div ref={scrollRef} className="flex gap-3 overflow-x-auto pb-2 scrollbar-thin px-5">
         {results.map((result) => {
           const showBefore = view[result.id] === "before";
           const isSaved = saved.has(result.id);
@@ -102,6 +119,14 @@ export default function TryOnCarousel({ results, onSaveItem, onTryAnother }: Pro
             </div>
           );
         })}
+        </div>
+
+        <button
+          onClick={() => scroll("right")}
+          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-white/80 border border-[var(--border)] rounded-full w-8 h-8 flex items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+        >
+          &#8250;
+        </button>
       </div>
     </div>
   );
