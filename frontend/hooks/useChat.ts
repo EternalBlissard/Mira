@@ -9,9 +9,11 @@ export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnR
   const [error, setError] = useState<string | null>(null);
   const sessionId = useRef(crypto.randomUUID());
 
-  const sendMessage = useCallback(
-    async (text: string) => {
+  const lastUserText = useRef<string>("");
+
+  const sendMessage = useCallback(async (text: string) => {
       if (!text.trim() || isStreaming) return;
+      lastUserText.current = text;   // track for retries
       setError(null);
 
       const userMsg: Message = {
@@ -102,7 +104,18 @@ export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnR
                     m.id === assistantId ? { ...m, isStreaming: false } : m
                   )
                 );
-              }
+                setIsStreaming(false);
+            }else if (currentEventType === "error") {
+              const msg = payload.message ?? "Mira hit an error.";
+              setError(msg);
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantId
+                    ? { ...m, content: msg, isStreaming: false, isError: true }
+                    : m
+                )
+              );
+            }
             } catch {
               // non-JSON SSE line, skip
             }
@@ -110,12 +123,18 @@ export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnR
           }
         }
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Something went wrong.";
-        setError(msg);
+        const isOffline = !navigator.onLine || err instanceof TypeError;
+        const msg = isOffline
+          ? "Can't reach Mira — check your connection."
+          : err instanceof Error && err.message.includes("400")
+          ? "Mira couldn't read that photo. Try a clearer selfie."
+          : "Something went wrong. Please try again.";
+      
+        setError(msg);   // page.tsx will toast this
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantId
-              ? { ...m, content: "Something went wrong. Please try again.", isStreaming: false }
+              ? { ...m, content: msg, isStreaming: false, isError: true }
               : m
           )
         );
@@ -126,5 +145,16 @@ export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnR
     [imageUrl, isStreaming]
   );
 
-  return { messages, isStreaming, error, sendMessage };
+  const retryLast = useCallback(() => {
+    if (lastUserText.current) {
+      // remove the failed assistant bubble before retrying
+      setMessages((prev) => prev.filter((m) => !m.isError));
+      sendMessage(lastUserText.current);
+    }
+  }, [sendMessage]);
+  
+  return { messages, isStreaming, error, sendMessage, retryLast };
 }
+
+
+

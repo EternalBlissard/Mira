@@ -5,6 +5,7 @@ export interface Message {
     images?: string[];
     toolStatus?: string;
     isStreaming?: boolean;
+    isError?: boolean;
   }
   
   export interface TryOnResult {

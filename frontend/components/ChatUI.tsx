@@ -3,16 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { SavedItem, Message } from "@/lib/types";
 import ToolStatusBadge from "./ToolStatusBadge";
-
 interface Props {
     imageUrl: string | null;
     onSaveItem: (item: SavedItem) => void;
     messages: Message[];
     isStreaming: boolean;
     sendMessage: (text: string) => void;
+    retryLast: () => void;   // ← add
   }
   
-  export default function ChatUI({ imageUrl, onSaveItem, messages, isStreaming, sendMessage }: Props) {
+  export default function ChatUI({ imageUrl, onSaveItem, messages, isStreaming, sendMessage, retryLast }: Props) {
     // remove the useChat() call that's currently here {
   const [input, setInput] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -57,6 +57,14 @@ interface Props {
               )} */}
               {msg.toolStatus && <ToolStatusBadge tool={msg.toolStatus} />}
               {msg.content}
+              {msg.isError && (
+                <button
+                  onClick={retryLast}
+                  className="mt-2 text-xs text-[var(--accent)] underline block hover:opacity-80"
+                >
+                  Retry
+                </button>
+              )}
               {msg.isStreaming && (
                 <span className="inline-block w-1.5 h-3.5 bg-current opacity-70 animate-pulse ml-0.5 align-middle" />
               )}

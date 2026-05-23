@@ -7,6 +7,7 @@ import ChatUI from "@/components/ChatUI";
 import LookCardPanel from "@/components/LookCardPanel";
 import TryOnCarousel from "@/components/TryOnCarousel";
 import type { SavedItem, TryOnResult } from "@/lib/types";
+import { toast } from "sonner";
 
 export default function Home() {
   const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
@@ -14,10 +15,14 @@ export default function Home() {
   const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
   const [tryOnResults, setTryOnResults] = useState<TryOnResult[]>([]);
 
-  const { messages, isStreaming, sendMessage } = useChat(
+  const { messages, isStreaming, sendMessage, error, retryLast } = useChat(
     uploadedImageUrl,
     (result) => setTryOnResults((prev) => [...prev, result])
   );
+
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
 
   // fires only after confirmation, after useChat has the new imageUrl
   useEffect(() => {
@@ -99,6 +104,7 @@ export default function Home() {
             messages={messages}
             isStreaming={isStreaming}
             sendMessage={sendMessage}
+            retryLast={retryLast}
           />
         </div>
         {tryOnResults.length > 0 && (
