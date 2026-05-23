@@ -14,7 +14,7 @@ from app.agent.prompts import MIRA_SYSTEM_PROMPT
 log = logging.getLogger("mira.graph")
 
 MODEL_PRIORITY = [
-    "nvidia-endpoint/deepseek-ai-DeepSeek-V4-Pro",
+    "nebius-endpoint/deepseek-ai-DeepSeek-V4-Pro",
     "nvidia-endpoint/mistralai-mistral-large-3-675b-instruct-2512",
     "google-gemini/gemini-3.1-flash-lite",
 ]

@@ -35,7 +35,7 @@ CHAT_MODELS = [
         "desc": "Mistral Large 3 675B (NVIDIA)",
     },
     {
-        "name": "nvidia-endpoint/deepseek-ai-DeepSeek-V4-Pro",  # was: "deepseek-ai-DeepSeek-V4-Pro"
+        "name": "nebius-endpoint/deepseek-ai-DeepSeek-V4-Pro",  # was: "deepseek-ai-DeepSeek-V4-Pro"
         "desc": "DeepSeek V4 Pro (Nebius)",
     },
 ]
