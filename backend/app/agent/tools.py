@@ -84,10 +84,11 @@ async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333"
         },
         "blush": {
             "category": "blush",
+            "pattern": {"name": "Circle1"},
             "palettes": [{
                 "color": color,
                 "texture": "matte",
-                "colorIntensity": 60,
+                "colorIntensity": 50,
             }],
         },
     }
@@ -95,7 +96,11 @@ async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333"
     if not effect:
         return {"error": f"Unsupported makeup type: {makeup_type}. Use: {list(effect_map.keys())}"}
 
-    result = await client.makeup_vto(image_url, [effect])
+    try:
+        result = await client.makeup_vto(image_url, [effect])
+    except Exception as e:
+        log.error("Makeup VTO failed: %s", str(e)[:200])
+        return {"error": f"Makeup try-on failed: {str(e)[:100]}", "makeup_type": makeup_type, "color": color}
     return {
         "image_url": _extract_result_url(result),
         "task_id": result.get("task_id", ""),
