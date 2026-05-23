@@ -102,7 +102,7 @@ onLookCardAdd?: (item: SavedItem) => void,){
                 if (payload.tool === "add_to_look_card") {
                   try {
                       const item = JSON.parse(payload.result);
-                      const imgUrl = item.item?.image_url || lastTryOnUrl.current;
+                      const imgUrl = lastTryOnUrl.current || item.item?.image_url || "";
                       const name = item.item?.metadata?.name
                         ?? `${payload.makeup_type ?? "Makeup"} ${payload.color ?? ""}`.trim();
                       onLookCardAddRef.current?.({
