@@ -50,9 +50,29 @@ async def chat(request: ChatRequest):
                 elif kind == "on_tool_start":
                     yield {"event": "tool_start", "data": json.dumps({"tool": event["name"]})}
                 elif kind == "on_tool_end":
+                    output = event["data"].get("output", "")
+                    tool_name = event["name"]
+                    # Unwrap ToolMessage
+                    if hasattr(output, "content"):
+                        output = output.content
+                    # Parse string JSON
+                    if isinstance(output, str):
+                        try:
+                            output = json.loads(output)
+                        except (json.JSONDecodeError, TypeError):
+                            pass
+                    image_url = ""
+                    if isinstance(output, dict):
+                        image_url = output.get("image_url", "")
+                        result_str = json.dumps(output)[:500]
+                    else:
+                        result_str = str(output)[:500]
                     yield {"event": "tool_end", "data": json.dumps({
-                        "tool": event["name"],
-                        "result": str(event["data"].get("output", ""))[:500],
+                        "tool": tool_name,
+                        "result": result_str,
+                        "image_url": image_url,
+                        "makeup_type": output.get("makeup_type", "") if isinstance(output, dict) else "",
+                        "color": output.get("color", "") if isinstance(output, dict) else "",
                     })}
         except Exception as e:
             log.exception("Stream error")

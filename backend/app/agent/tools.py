@@ -14,6 +14,15 @@ log = logging.getLogger("mira.tools")
 
 _client: PerfectCorpClient | None = None
 
+def _extract_result_url(result: dict) -> str:
+    r = result.get("results", {})
+    if isinstance(r, dict):
+        return r.get("url", "")
+    if isinstance(r, list) and r:
+        data = r[0].get("data", [])
+        if data:
+            return data[0].get("url", "")
+    return ""
 
 def _get_client() -> PerfectCorpClient:
     global _client
@@ -56,16 +65,57 @@ async def analyze_beauty_profile(image_url: str) -> dict:
 
 
 @tool
-async def try_on_makeup(image_url: str, effects: str) -> dict:
-    """Apply virtual makeup to a photo. `effects` is a JSON string of
-    makeup effects, e.g. '[{"type":"lipstick","color":"#CC3333"}]'.
-    Returns the result image URL."""
+async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333") -> dict:
+    """Apply virtual makeup to a photo. Multiple types can be combined with commas.
+    makeup_type: 'lipstick', 'blush', or 'lipstick,blush' for combined looks.
+    color: hex color code like '#CC3333' (applied to all effects)."""
     client = _get_client()
-    parsed_effects = json.loads(effects)
-    result = await client.makeup_vto(image_url, parsed_effects)
+
+    def _build_effect(mt: str, col: str) -> dict | None:
+        effect_map = {
+            "lipstick": {
+                "category": "lip_color",
+                "shape": {"name": "original"},
+                "style": {"type": "full"},
+                "palettes": [{
+                    "color": col,
+                    "texture": "matte",
+                    "colorIntensity": 80,
+                }],
+            },
+            "blush": {
+                "category": "blush",
+                "pattern": {"name": "Circle1"},
+                "palettes": [{
+                    "color": col,
+                    "texture": "matte",
+                    "colorIntensity": 50,
+                }],
+            },
+        }
+        return effect_map.get(mt.lower())
+
+    types = [t.strip() for t in makeup_type.split(",")]
+    effects = []
+    for mt in types:
+        effect = _build_effect(mt, color)
+        if effect:
+            effects.append(effect)
+
+    if not effects:
+        supported = ["lipstick", "blush"]
+        return {"error": f"Unsupported makeup type: {makeup_type}. Use: {supported}"}
+
+    try:
+        result = await client.makeup_vto(image_url, effects)
+    except Exception as e:
+        log.error("Makeup VTO failed: %s", str(e)[:200])
+        return {"error": f"Makeup try-on failed: {str(e)[:100]}", "makeup_type": makeup_type, "color": color}
     return {
-        "image_url": result.get("results", {}).get("url", ""),
+        "image_url": _extract_result_url(result),
         "task_id": result.get("task_id", ""),
+        "makeup_type": makeup_type,
+        "color": color,
     }
 
 
@@ -93,7 +143,7 @@ async def try_on_clothes(image_url: str, template_id: str) -> dict:
     client = _get_client()
     result = await client.clothes_tryon(image_url, template_id)
     return {
-        "image_url": result.get("results", {}).get("url", ""),
+        "image_url": _extract_result_url(result),
         "task_id": result.get("task_id", ""),
     }
 
@@ -105,7 +155,7 @@ async def try_on_hairstyle(image_url: str, template_id: str) -> dict:
     client = _get_client()
     result = await client.hairstyle_gen(image_url, template_id)
     return {
-        "image_url": result.get("results", {}).get("url", ""),
+        "image_url": _extract_result_url(result),
         "task_id": result.get("task_id", ""),
     }
 
