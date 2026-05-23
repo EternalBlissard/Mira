@@ -65,32 +65,54 @@ async def analyze_beauty_profile(image_url: str) -> dict:
 
 
 @tool
-async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333") -> dict:
+async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333", intensity: int = 50) -> dict:
     """Apply virtual makeup to a photo. Multiple types can be combined with commas.
-    makeup_type: 'lipstick', 'blush', or 'lipstick,blush' for combined looks.
-    color: hex color code like '#CC3333' (applied to all effects)."""
+    makeup_type: 'lipstick', 'blush', 'eye_shadow', 'eye_liner', 'eyelashes', 'foundation', 'eyebrows', 'lip_liner'.
+    color: hex color code like '#CC3333' (applied to all effects).
+    intensity: 0-100, how strong the effect is (default 50)."""
     client = _get_client()
 
-    def _build_effect(mt: str, col: str) -> dict | None:
+    def _build_effect(mt: str, col: str, intensity: int = 50) -> dict | None:
         effect_map = {
             "lipstick": {
                 "category": "lip_color",
                 "shape": {"name": "original"},
                 "style": {"type": "full"},
-                "palettes": [{
-                    "color": col,
-                    "texture": "matte",
-                    "colorIntensity": 80,
-                }],
+                "palettes": [{"color": col, "texture": "matte", "colorIntensity": intensity}],
             },
             "blush": {
                 "category": "blush",
-                "pattern": {"name": "Circle1"},
-                "palettes": [{
-                    "color": col,
-                    "texture": "matte",
-                    "colorIntensity": 50,
-                }],
+                "pattern": {"name": "1color1"},
+                "palettes": [{"color": col, "texture": "matte", "colorIntensity": intensity}],
+            },
+            "eye_shadow": {
+                "category": "eye_shadow",
+                "pattern": {"name": "1color1"},
+                "palettes": [{"color": col, "texture": "matte", "colorIntensity": intensity}],
+            },
+            "eye_liner": {
+                "category": "eye_liner",
+                "pattern": {"name": "Arabic3"},
+                "palettes": [{"color": col, "texture": "matte", "colorIntensity": intensity}],
+            },
+            "eyelashes": {
+                "category": "eyelashes",
+                "pattern": {"name": "Natural1"},
+                "palettes": [{"color": col, "colorIntensity": intensity}],
+            },
+            "foundation": {
+                "category": "foundation",
+                "palettes": [{"color": col, "colorIntensity": intensity, "glowIntensity": 30, "coverageIntensity": 40}],
+            },
+            "eyebrows": {
+                "category": "eyebrows",
+                "pattern": {"type": "color"},
+                "palettes": [{"color": col, "texture": "matte", "colorIntensity": intensity}],
+            },
+            "lip_liner": {
+                "category": "lip_liner",
+                "pattern": {"name": "Natural1"},
+                "palettes": [{"color": col, "texture": "matte", "colorIntensity": intensity, "thickness": 50, "smoothness": 50}],
             },
         }
         return effect_map.get(mt.lower())
@@ -98,12 +120,12 @@ async def try_on_makeup(image_url: str, makeup_type: str, color: str = "#CC3333"
     types = [t.strip() for t in makeup_type.split(",")]
     effects = []
     for mt in types:
-        effect = _build_effect(mt, color)
+        effect = _build_effect(mt, color, intensity)
         if effect:
             effects.append(effect)
 
     if not effects:
-        supported = ["lipstick", "blush"]
+        supported = ["lipstick", "blush", "eye_shadow", "eye_liner", "eyelashes", "foundation", "eyebrows", "lip_liner"]
         return {"error": f"Unsupported makeup type: {makeup_type}. Use: {supported}"}
 
     try:
