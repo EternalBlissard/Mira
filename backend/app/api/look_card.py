@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from app.agent.graph import graph
+from app.agent import graph as graph_module
 from app.services.look_card import generate_look_card
 
 log = logging.getLogger("mira.look_card_api")
@@ -21,7 +21,7 @@ class LookCardRequest(BaseModel):
 @router.post("/api/look-card")
 async def download_look_card(req: LookCardRequest):
     config = {"configurable": {"thread_id": req.session_id}}
-    state = graph.get_state(config)
+    state = await graph_module.graph.aget_state(config)
 
     if state is None or not state.values:
         raise HTTPException(status_code=404, detail="Session not found or empty")

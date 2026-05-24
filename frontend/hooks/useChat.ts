@@ -1,26 +1,115 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Message, TryOnResult, SavedItem } from "@/lib/types";
 
-
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+const SESSION_KEY = "mira_session_id";
 
-export function useChat(imageUrl: string | null, onTryOnResult?: (result: TryOnResult) => void,
-onLookCardAdd?: (item: SavedItem) => void,){
+function getOrCreateSessionId(): string {
+  if (typeof window === "undefined") return crypto.randomUUID();
+  const stored = localStorage.getItem(SESSION_KEY);
+  if (stored) return stored;
+  const id = crypto.randomUUID();
+  localStorage.setItem(SESSION_KEY, id);
+  return id;
+}
+
+export function useChat(
+  imageUrl: string | null,
+  onTryOnResult?: (result: TryOnResult) => void,
+  onLookCardAdd?: (item: SavedItem) => void,
+  onSessionRestored?: (data: {
+    userImageUrl: string;
+    tryOnResults: TryOnResult[];
+    savedItems: SavedItem[];
+  }) => void,
+) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const sessionId = useRef(crypto.randomUUID());
+  const [isRestoring, setIsRestoring] = useState(false);
+  const sessionId = useRef(getOrCreateSessionId());
   const onTryOnResultRef = useRef(onTryOnResult);
   onTryOnResultRef.current = onTryOnResult;
   const onLookCardAddRef = useRef(onLookCardAdd);
   onLookCardAddRef.current = onLookCardAdd;
+  const onSessionRestoredRef = useRef(onSessionRestored);
+  onSessionRestoredRef.current = onSessionRestored;
 
   const lastUserText = useRef<string>("");
   const lastTryOnUrl = useRef<string>("");
+  const restoredRef = useRef(false);
 
-  const sendMessage = useCallback(async (text: string) => {
+  // Restore session from backend on mount
+  useEffect(() => {
+    if (restoredRef.current) return;
+    restoredRef.current = true;
+
+    (async () => {
+      try {
+        setIsRestoring(true);
+        const res = await fetch(`${API_BASE}/api/session/${sessionId.current}`);
+        if (!res.ok) return; // 404 = fresh session, nothing to restore
+
+        const data = await res.json();
+        const restoredMessages: Message[] = (data.messages || []).map(
+          (m: { role: string; content: string; images?: string[] }) => ({
+            id: crypto.randomUUID(),
+            role: m.role as "user" | "assistant",
+            content: m.content,
+            images: m.images || [],
+          }),
+        );
+
+        if (restoredMessages.length > 0) {
+          setMessages(restoredMessages);
+        }
+
+        const tryOnResults: TryOnResult[] = (data.tryon_results || []).map(
+          (t: { image_url: string; makeup_type: string; color: string }) => ({
+            id: crypto.randomUUID(),
+            beforeUrl: data.user_image_url || "",
+            afterUrl: t.image_url,
+            productName: t.makeup_type || "Try-On",
+          }),
+        );
+
+        const savedItems: SavedItem[] = (data.look_card_items || []).map(
+          (item: { name: string; image_url: string; price?: number }) => ({
+            id: crypto.randomUUID(),
+            imageUrl: item.image_url || "",
+            productName: item.name || "",
+            price: item.price,
+          }),
+        );
+
+        onSessionRestoredRef.current?.({
+          userImageUrl: data.user_image_url || "",
+          tryOnResults,
+          savedItems,
+        });
+      } catch {
+        // Network error — start fresh
+      } finally {
+        setIsRestoring(false);
+      }
+    })();
+  }, []);
+
+  const resetSession = useCallback(() => {
+    const newId = crypto.randomUUID();
+    sessionId.current = newId;
+    localStorage.setItem(SESSION_KEY, newId);
+    setMessages([]);
+    setError(null);
+    setIsStreaming(false);
+    lastUserText.current = "";
+    lastTryOnUrl.current = "";
+  }, []);
+
+  const sendMessage = useCallback(
+    async (text: string) => {
       if (!text.trim() || isStreaming) return;
-      lastUserText.current = text;   // track for retries
+      lastUserText.current = text;
       setError(null);
 
       const userMsg: Message = {
@@ -80,81 +169,85 @@ onLookCardAdd?: (item: SavedItem) => void,){
                   prev.map((m) =>
                     m.id === assistantId
                       ? { ...m, content: m.content + (payload.token ?? "") }
-                      : m
-                  )
+                      : m,
+                  ),
                 );
               } else if (currentEventType === "tool_start") {
                 setMessages((prev) =>
                   prev.map((m) =>
                     m.id === assistantId
                       ? { ...m, toolStatus: payload.tool }
-                      : m
-                  )
+                      : m,
+                  ),
                 );
               } else if (currentEventType === "tool_end") {
                 console.log("tool_end:", payload.tool, "image_url:", payload.image_url);
                 setMessages((prev) =>
                   prev.map((m) =>
-                    m.id === assistantId ? { ...m, toolStatus: undefined } : m
-                  )
+                    m.id === assistantId ? { ...m, toolStatus: undefined } : m,
+                  ),
                 );
-                // in useChat.ts tool_end handler:
                 if (payload.tool === "add_to_look_card") {
                   try {
-                      const item = JSON.parse(payload.result);
-                      const imgUrl = lastTryOnUrl.current || item.item?.image_url || "";
-                      const name = item.item?.metadata?.name
-                        ?? `${payload.makeup_type ?? "Makeup"} ${payload.color ?? ""}`.trim();
-                      onLookCardAddRef.current?.({
-                          id: crypto.randomUUID(),
-                          imageUrl: imgUrl,
-                          productName: name,
-                          price: item.item?.metadata?.price,
-                      });
-                  } catch { /* ignore parse errors */ }
-                }
-                else if (
-                  (payload.tool === "try_on_makeup" || payload.tool === "try_on_clothes" || payload.tool === "try_on_hairstyle")
-                  && payload.image_url
+                    const item = JSON.parse(payload.result);
+                    const imgUrl = lastTryOnUrl.current || item.item?.image_url || "";
+                    const name =
+                      item.item?.metadata?.name ??
+                      `${payload.makeup_type ?? "Makeup"} ${payload.color ?? ""}`.trim();
+                    onLookCardAddRef.current?.({
+                      id: crypto.randomUUID(),
+                      imageUrl: imgUrl,
+                      productName: name,
+                      price: item.item?.metadata?.price,
+                    });
+                  } catch {
+                    /* ignore parse errors */
+                  }
+                } else if (
+                  (payload.tool === "try_on_makeup" ||
+                    payload.tool === "try_on_clothes" ||
+                    payload.tool === "try_on_hairstyle") &&
+                  payload.image_url
                 ) {
-                    lastTryOnUrl.current = payload.image_url;
-                    const name = payload.tool === "try_on_makeup"
+                  lastTryOnUrl.current = payload.image_url;
+                  const name =
+                    payload.tool === "try_on_makeup"
                       ? `${payload.makeup_type ?? "Lipstick"} ${payload.color ?? ""}`.trim()
                       : payload.tool === "try_on_clothes"
-                      ? "Clothing Try-On"
-                      : "Hairstyle Try-On";
-                    onTryOnResultRef.current?.({
-                      id: crypto.randomUUID(),
-                      beforeUrl: imageUrl ?? "",
-                      afterUrl: payload.image_url,
-                      productName: name,
-                });
-                setMessages((prev) =>
-                  prev.map((m) =>
-                    m.id === assistantId
+                        ? "Clothing Try-On"
+                        : "Hairstyle Try-On";
+                  onTryOnResultRef.current?.({
+                    id: crypto.randomUUID(),
+                    beforeUrl: imageUrl ?? "",
+                    afterUrl: payload.image_url,
+                    productName: name,
+                  });
+                  setMessages((prev) =>
+                    prev.map((m) =>
+                      m.id === assistantId
                         ? { ...m, images: [...(m.images ?? []), payload.image_url] }
-                        : m
-                  )
-                );
-              } 
-            }else if (currentEventType === "done") {
+                        : m,
+                    ),
+                  );
+                }
+              } else if (currentEventType === "done") {
                 setMessages((prev) =>
                   prev.map((m) =>
-                    m.id === assistantId ? { ...m, isStreaming: false } : m
-                  )
+                    m.id === assistantId ? { ...m, isStreaming: false } : m,
+                  ),
                 );
                 setIsStreaming(false);
-            }else if (currentEventType === "error") {
-              const msg = payload.message ?? "Mira hit an error.";
-              setError(msg);
-              setMessages((prev) =>
-                prev.map((m) =>
+              } else if (currentEventType === "error") {
+                const msg = payload.message ?? "Mira hit an error.";
+                setError(msg);
+                setMessages((prev) =>
+                  prev.map((m) =>
                     m.id === assistantId
-                        ? { ...m, content: msg, isStreaming: false, isError: true }
-                        : m
-                )
-            );
-            }
+                      ? { ...m, content: msg, isStreaming: false, isError: true }
+                      : m,
+                  ),
+                );
+              }
             } catch {
               // non-JSON SSE line, skip
             }
@@ -166,34 +259,39 @@ onLookCardAdd?: (item: SavedItem) => void,){
         const msg = isOffline
           ? "Can't reach Mira — check your connection."
           : err instanceof Error && err.message.includes("400")
-          ? "Mira couldn't read that photo. Try a clearer selfie."
-          : "Something went wrong. Please try again.";
-      
-        setError(msg);   // page.tsx will toast this
+            ? "Mira couldn't read that photo. Try a clearer selfie."
+            : "Something went wrong. Please try again.";
+
+        setError(msg);
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantId
               ? { ...m, content: msg, isStreaming: false, isError: true }
-              : m
-          )
+              : m,
+          ),
         );
       } finally {
         setIsStreaming(false);
       }
     },
-    [imageUrl, isStreaming, onTryOnResult, onLookCardAdd]
+    [imageUrl, isStreaming, onTryOnResult, onLookCardAdd],
   );
 
   const retryLast = useCallback(() => {
     if (lastUserText.current) {
-      // remove the failed assistant bubble before retrying
       setMessages((prev) => prev.filter((m) => !m.isError));
       sendMessage(lastUserText.current);
     }
   }, [sendMessage]);
-  
-  return { messages, isStreaming, error, sendMessage, retryLast, sessionId: sessionId.current };
+
+  return {
+    messages,
+    isStreaming,
+    isRestoring,
+    error,
+    sendMessage,
+    retryLast,
+    resetSession,
+    sessionId: sessionId.current,
+  };
 }
-
-
-

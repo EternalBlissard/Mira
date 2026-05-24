@@ -8,7 +8,7 @@ from langchain_openai import ChatOpenAI
 from langchain_core.messages import ToolMessage
 from langgraph.graph import StateGraph, END
 from langgraph.prebuilt import ToolNode
-from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from app.agent.state import MiraState
 from app.agent.tools import ALL_TOOLS
@@ -211,4 +211,15 @@ def _build_graph() -> StateGraph:
     return graph
 
 
-graph = _build_graph().compile(checkpointer=MemorySaver())
+graph: object = None  # set at startup via init_graph()
+
+
+async def init_graph(db_url: str) -> None:
+    """Call once from FastAPI lifespan. Keeps the DB connection open for app lifetime."""
+    global graph
+    url = db_url
+    import psycopg
+    conn = await psycopg.AsyncConnection.connect(url, autocommit=True)
+    checkpointer = AsyncPostgresSaver(conn)
+    await checkpointer.setup()
+    graph = _build_graph().compile(checkpointer=checkpointer)

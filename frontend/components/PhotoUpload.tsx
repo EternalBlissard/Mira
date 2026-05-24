@@ -6,14 +6,17 @@ import { uploadPhoto } from "@/lib/api";
 
 interface Props {
   onUpload: (url: string) => void;
+  initialPreview?: string;
 }
 
 const MAX_SIZE = 10 * 1024 * 1024; // 10 MB
 const ACCEPTED = { "image/jpeg": [".jpg", ".jpeg"], "image/png": [".png"] };
 
-export default function PhotoUpload({ onUpload }: Props) {
-  const [preview, setPreview] = useState<string | null>(null);
-  const [progress, setProgress] = useState<"idle" | "uploading" | "done" | "error">("idle");
+export default function PhotoUpload({ onUpload, initialPreview }: Props) {
+  const [preview, setPreview] = useState<string | null>(initialPreview ?? null);
+  const [progress, setProgress] = useState<"idle" | "uploading" | "done" | "error">(
+    initialPreview ? "done" : "idle"
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const onDrop = useCallback(

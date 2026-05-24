@@ -1,22 +1,38 @@
 from __future__ import annotations
 
 import logging
+import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 from app.api.chat import router as chat_router
 from app.api.upload import router as upload_router, UPLOAD_DIR
 from app.api.look_card import router as look_card_router
-
-from dotenv import load_dotenv
-import os
-load_dotenv(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+from app.agent.graph import init_graph
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 
-app = FastAPI(title="Mira", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        db_url = os.environ["DATABASE_URL"]
+        logging.getLogger("mira.startup").info("Initializing graph with DB: %s", db_url)
+        await init_graph(db_url)
+        logging.getLogger("mira.startup").info("Graph initialized successfully")
+    except Exception:
+        logging.getLogger("mira.startup").exception("FATAL: init_graph failed — graph will be None")
+        raise
+    yield
+
+
+app = FastAPI(title="Mira", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

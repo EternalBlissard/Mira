@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 from langchain_core.messages import HumanMessage
 
-from app.agent.graph import graph
+from app.agent import graph as graph_module
 
 log = logging.getLogger("mira.chat")
 router = APIRouter()
@@ -33,7 +33,7 @@ async def chat(request: ChatRequest):
 
     async def event_generator():
         try:
-            async for event in graph.astream_events(
+            async for event in graph_module.graph.astream_events(
                 initial_state,
                 config={"configurable": {"thread_id": request.session_id}},
                 version="v2",
@@ -76,3 +76,50 @@ async def chat(request: ChatRequest):
         yield {"event": "done", "data": "{}"}
 
     return EventSourceResponse(event_generator())
+
+
+@router.get("/api/session/{session_id}")
+async def get_session(session_id: str):
+    """Restore a persisted session: messages, tryon results, look card items."""
+    config = {"configurable": {"thread_id": session_id}}
+    state = await graph_module.graph.aget_state(config)
+
+    if state is None or not state.values:
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    values = state.values
+    raw_messages = values.get("messages") or []
+
+    messages = []
+    pending_images: list[str] = []
+
+    for msg in raw_messages:
+        if msg.type == "tool":
+            try:
+                data = json.loads(msg.content) if isinstance(msg.content, str) else msg.content
+                if isinstance(data, dict) and data.get("image_url"):
+                    pending_images.append(data["image_url"])
+            except (json.JSONDecodeError, TypeError):
+                pass
+            continue
+
+        content = msg.content if isinstance(msg.content, str) else ""
+        if not content.strip():
+            continue
+
+        role = "user" if msg.type == "human" else "assistant"
+
+        images: list[str] = []
+        if role == "assistant" and pending_images:
+            images = list(pending_images)
+            pending_images.clear()
+
+        messages.append({"role": role, "content": content, "images": images})
+
+    return {
+        "messages": messages,
+        "tryon_results": values.get("tryon_results") or [],
+        "look_card_items": values.get("look_card_items") or [],
+        "beauty_profile": values.get("beauty_profile") or {},
+        "user_image_url": values.get("user_image_url") or "",
+    }

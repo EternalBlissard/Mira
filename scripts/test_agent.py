@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
 from langchain_core.messages import HumanMessage
-from app.agent.graph import graph
+from app.agent import graph as graph_module
 
 TEST_IMAGE = os.environ.get(
     "TEST_IMAGE_URL",
@@ -40,7 +40,7 @@ async def main():
 
     print("--- Streaming events ---\n")
     try:
-        async for event in graph.astream_events(initial_state, version="v2"):
+        async for event in graph_module.graph.astream_events(initial_state, version="v2"):
             kind = event["event"]
             if kind == "on_chat_model_stream":
                 token = event["data"]["chunk"].content
