@@ -34,9 +34,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Mira", version="0.1.0", lifespan=lifespan)
 
+_cors_origins = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+]
+if os.environ.get("CORS_ORIGINS"):
+    _cors_origins += [o.strip() for o in os.environ["CORS_ORIGINS"].split(",")]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
