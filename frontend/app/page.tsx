@@ -1,132 +1,167 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useChat } from "@/hooks/useChat";
-import PhotoUpload from "@/components/PhotoUpload";
-import ChatUI from "@/components/ChatUI";
-import LookCardPanel from "@/components/LookCardPanel";
-import TryOnCarousel from "@/components/TryOnCarousel";
-import type { SavedItem, TryOnResult } from "@/lib/types";
-import { toast } from "sonner";
+import Link from "next/link";
+import dynamic from "next/dynamic";
+import { ReactCompareSliderHandle } from "react-compare-slider";
 
-export default function Home() {
-  const [pendingImageUrl, setPendingImageUrl] = useState<string | null>(null);
-  const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null);
-  const [savedItems, setSavedItems] = useState<SavedItem[]>([]);
-  const [tryOnResults, setTryOnResults] = useState<TryOnResult[]>([]);
+const ReactCompareSlider = dynamic(
+  () => import("react-compare-slider").then((m) => m.ReactCompareSlider),
+  { ssr: false }
+);
 
-  const handleSaveItem = (item: SavedItem) => {
-    setSavedItems((prev) =>
-      prev.some((i) => i.id === item.id) ? prev : [...prev, item]
-    );
-  };
+const examples = [
+  {
+    id: 1,
+    before: "/examples/before/example-1.jpg",
+    after: "/examples/after/example-1.jpg",
+    label: "Clothing",
+    desc: "Try on outfits without leaving your couch",
+  },
+  {
+    id: 2,
+    before: "/examples/before/example-2.jpg",
+    after: "/examples/after/example-2.jpg",
+    label: "Makeup",
+    desc: "See how products look on your actual skin tone",
+  },
+  {
+    id: 3,
+    before: "/examples/before/example-3.jpg",
+    after: "/examples/after/example-3.jpg",
+    label: "Hairstyle",
+    desc: "Preview a new look before committing",
+  },
+];
 
-  const { messages, isStreaming, sendMessage, error, retryLast } = useChat(
-    uploadedImageUrl,
-    (result) => {
-      console.log("TryOn result added:", result.productName);
-      setTryOnResults((prev) => [...prev, result]);
-    },
-    handleSaveItem
-  );
+const steps = [
+  {
+    icon: "📸",
+    title: "Snap a selfie",
+    desc: "Upload a photo or use your webcam. Mira reads your skin tone, face shape, and features.",
+  },
+  {
+    icon: "💬",
+    title: "Have a conversation",
+    desc: "Tell Mira what you're looking for — a wedding look, a fresh haircut, or everyday makeup.",
+  },
+  {
+    icon: "✨",
+    title: "See it on you",
+    desc: "Virtual try-ons appear in real time. Save your favorites to a Look Card and share.",
+  },
+];
 
-  useEffect(() => {
-    if (error) toast.error(error);
-  }, [error]);
-
-  // fires only after confirmation, after useChat has the new imageUrl
-  useEffect(() => {
-    if (uploadedImageUrl && messages.length === 0) {
-      sendMessage("Here's my photo, what do you think?");
-    }
-  }, [uploadedImageUrl]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleConfirm = () => {
-    if (pendingImageUrl) setUploadedImageUrl(pendingImageUrl);
-  };
-
-  const handleRetake = () => {
-    setPendingImageUrl(null);
-    setUploadedImageUrl(null); // also clear confirmed so dropzone remounts
-  };
-
-  const handlePhotoUploaded = (url: string) => {
-    setUploadedImageUrl(null);  // clear confirmed state so confirmation reappears
-    setPendingImageUrl(url);
-  };
-
+export default function LandingPage() {
   return (
-    <main className="flex h-screen">
-      {/* Left: Upload */}
-      <section className="w-72 border-r border-[var(--border)] p-4 flex flex-col gap-4 bg-white">
-        <h1 className="text-xl font-bold text-[var(--accent)]">Mira</h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Upload a selfie to get started
+    <main className="min-h-screen bg-gradient-to-b from-white via-gray-50/50 to-white flex flex-col">
+      {/* Hero */}
+      <section className="flex flex-col items-center justify-center px-6 pt-28 pb-20 text-center">
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-gray-900 leading-tight">
+          Meet <span className="text-[var(--accent)]">Mira</span>
+        </h1>
+        <p className="mt-2 text-lg md:text-xl text-gray-400 font-medium">
+          Your personal stylist, always on call
         </p>
-
-       {/* Always mounted — keeps its internal preview alive */}
-        <PhotoUpload onUpload={handlePhotoUploaded} />
-
-        {/* Step 2: confirm before firing the chat */}
-        {pendingImageUrl && !uploadedImageUrl && (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-[var(--text-secondary)]">Look good?</p>
-            <div className="flex gap-2">
-              <button
-                onClick={handleConfirm}
-                className="flex-1 py-2 rounded-lg bg-[var(--accent)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
-              >
-                Yes, use this
-              </button>
-              <button
-                onClick={handleRetake}
-                className="flex-1 py-2 rounded-lg border border-[var(--border)] text-sm text-[var(--text-secondary)] hover:border-[var(--accent)] transition-colors"
-              >
-                Retake
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Step 3: confirmed — show replace option */}
-        {uploadedImageUrl && (
-          <button
-            onClick={handleRetake}
-            className="text-xs text-[var(--text-secondary)] underline self-start hover:text-[var(--accent)]"
-          >
-            Replace photo
-          </button>
-        )}
+        <p className="mt-5 text-base md:text-lg text-gray-500 max-w-lg leading-relaxed">
+          Upload a selfie, chat naturally, and see virtual try-ons for makeup,
+          hairstyles, and clothing — all in one conversation.
+        </p>
+        <Link
+          href="/chat"
+          className="mt-10 inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gray-900 text-white font-medium text-base hover:bg-gray-800 transition-all shadow-sm hover:shadow-md"
+        >
+          Try Mira now
+          <span aria-hidden="true">&rarr;</span>
+        </Link>
       </section>
 
-      {/* Center: Chat */}
-      <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex-1 min-h-0">
-          <ChatUI
-            imageUrl={uploadedImageUrl}
-            onSaveItem={handleSaveItem}
-            messages={messages}
-            isStreaming={isStreaming}
-            sendMessage={sendMessage}
-            retryLast={retryLast}
-          />
+      {/* Before / After Sliders */}
+      <section className="px-6 pb-24 max-w-5xl mx-auto w-full">
+        <p className="text-center text-sm text-gray-400 uppercase tracking-wider mb-8">
+          Drag to compare
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {examples.map((ex) => (
+            <div
+              key={ex.id}
+              className="rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-lg transition-shadow duration-300"
+            >
+              <div className="aspect-[3/4]">
+                <ReactCompareSlider
+                  handle={
+                    <ReactCompareSliderHandle
+                      buttonStyle={{
+                        backdropFilter: "none",
+                        background: "white",
+                        border: "2px solid rgba(0,0,0,0.1)",
+                        color: "#333",
+                        boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                      }}
+                      linesStyle={{ opacity: 0.3, width: 2 }}
+                    />
+                  }
+                  itemOne={
+                    <img
+                      src={ex.before}
+                      alt={`${ex.label} - before`}
+                      className="w-full h-full object-cover"
+                    />
+                  }
+                  itemTwo={
+                    <img
+                      src={ex.after}
+                      alt={`${ex.label} - after`}
+                      className="w-full h-full object-cover"
+                    />
+                  }
+                  className="h-full w-full"
+                  style={{ height: "100%", width: "100%" }}
+                />
+              </div>
+              <div className="px-4 py-3">
+                <p className="text-sm font-semibold text-gray-800">{ex.label}</p>
+                <p className="text-xs text-gray-400 mt-0.5">{ex.desc}</p>
+              </div>
+            </div>
+          ))}
         </div>
-        {tryOnResults.length > 0 && (
-          <div className="h-72 border-t border-[var(--border)] overflow-y-auto flex-shrink-0">
-            <TryOnCarousel
-              results={tryOnResults}
-              onSaveItem={handleSaveItem}
-              onTryAnother={(productName) =>
-                sendMessage(`Try something else instead of ${productName}`)
-              }
-            />
-          </div>
-        )}
-      </div>
+      </section>
 
-      {/* Right: Look Card */}
-      <section className="w-72 border-l border-[var(--border)] p-4 flex flex-col gap-4 bg-white overflow-y-auto">
-        <LookCardPanel items={savedItems} />
+      {/* How It Works */}
+      <section className="px-6 py-20 bg-gray-50/70">
+        <div className="max-w-3xl mx-auto">
+          <h2 className="text-2xl font-bold text-center text-gray-900 mb-12">
+            Three steps to your new look
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            {steps.map((step, i) => (
+              <div key={i} className="text-center">
+                <div className="text-4xl mb-4">{step.icon}</div>
+                <h3 className="font-semibold text-gray-900 text-base">
+                  {step.title}
+                </h3>
+                <p className="text-sm text-gray-500 mt-2 leading-relaxed">
+                  {step.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Footer CTA */}
+      <section className="px-6 py-16 text-center">
+        <p className="text-gray-500 text-base mb-5">Ready to find your look?</p>
+        <Link
+          href="/chat"
+          className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-gray-900 text-white font-medium hover:bg-gray-800 transition-all shadow-sm hover:shadow-md"
+        >
+          Start a session
+          <span aria-hidden="true">&rarr;</span>
+        </Link>
+        <p className="mt-8 text-xs text-gray-300">
+          Built with Perfect Corp &middot; TrueFoundry &middot; LangGraph
+        </p>
       </section>
     </main>
   );

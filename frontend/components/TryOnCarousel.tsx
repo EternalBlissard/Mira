@@ -43,7 +43,7 @@ export default function TryOnCarousel({ results, onSaveItem, onTryAnother }: Pro
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 p-3">
       <p className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-wide px-1">
         Try-On Results
       </p>
@@ -67,7 +67,7 @@ export default function TryOnCarousel({ results, onSaveItem, onTryAnother }: Pro
               className="flex-shrink-0 w-52 rounded-2xl border border-[var(--border)] bg-white overflow-hidden shadow-sm"
             >
               {/* Image */}
-              <div className="relative w-full h-32">
+              <div className="relative w-full h-48">
                 <img
                   src={showBefore ? result.beforeUrl : result.afterUrl}
                   alt={result.productName}

@@ -296,6 +296,30 @@ class PerfectCorpClient:
         self._write_cache(cp, result)
         return result
 
+    async def clothes_tryon_v3(
+        self,
+        person_url: str,
+        template_id: str = "",
+        ref_file_url: str = "",
+        garment_category: str = "full_body",
+    ) -> dict:
+        cp = _cache_key("cloth-v3", person_url, f"{template_id}:{ref_file_url}:{garment_category}")
+        cached = self._read_cache(cp)
+        if cached:
+            return cached
+        file_id = await self._upload_image("cloth-v3", person_url)
+        payload = {"src_file_id": file_id, "garment_category": garment_category}
+        if template_id:
+            payload["template_id"] = template_id
+        elif ref_file_url:
+            payload["ref_file_url"] = ref_file_url
+        else:
+            raise ValueError("Either template_id or ref_file_url is required")
+        task_id = await self._run_task("cloth-v3", payload)
+        result = await self._poll_result("cloth-v3", task_id)
+        self._write_cache(cp, result)
+        return result
+
     async def hairstyle_gen(self, image_url: str, template_id: str) -> dict:
         cp = _cache_key("hair-style", image_url, template_id)
         cached = self._read_cache(cp)
