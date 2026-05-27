@@ -80,45 +80,46 @@ export default function LandingPage() {
         <p className="text-center text-sm text-gray-400 uppercase tracking-wider mb-8">
           Drag to compare
         </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {examples.map((ex) => (
             <div
               key={ex.id}
-              className="rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-lg transition-shadow duration-300"
+              className="flex flex-col rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-lg transition-shadow duration-300"
             >
-              <div className="aspect-[3/4]">
-                <ReactCompareSlider
-                  handle={
-                    <ReactCompareSliderHandle
-                      buttonStyle={{
-                        backdropFilter: "none",
-                        background: "white",
-                        border: "2px solid rgba(0,0,0,0.1)",
-                        color: "#333",
-                        boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                      }}
-                      linesStyle={{ opacity: 0.3, width: 2 }}
-                    />
-                  }
-                  itemOne={
-                    <img
-                      src={ex.before}
-                      alt={`${ex.label} - before`}
-                      className="w-full h-full object-cover"
-                    />
-                  }
-                  itemTwo={
-                    <img
-                      src={ex.after}
-                      alt={`${ex.label} - after`}
-                      className="w-full h-full object-cover"
-                    />
-                  }
-                  className="h-full w-full"
-                  style={{ height: "100%", width: "100%" }}
-                />
+              <div className="flex flex-1 items-center justify-center bg-gray-50/80 px-4 py-8">
+                <div className="relative mx-auto aspect-[3/4] w-[min(33.333vw,100%)] max-w-full overflow-hidden rounded-lg shadow-sm ring-1 ring-gray-200/80">
+                  <ReactCompareSlider
+                    handle={
+                      <ReactCompareSliderHandle
+                        buttonStyle={{
+                          backdropFilter: "none",
+                          background: "white",
+                          border: "2px solid rgba(0,0,0,0.1)",
+                          color: "#333",
+                          boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                        }}
+                        linesStyle={{ opacity: 0.3, width: 2 }}
+                      />
+                    }
+                    itemOne={
+                      <img
+                        src={ex.before}
+                        alt={`${ex.label} - before`}
+                        className="block h-full w-full object-cover object-center"
+                      />
+                    }
+                    itemTwo={
+                      <img
+                        src={ex.after}
+                        alt={`${ex.label} - after`}
+                        className="block h-full w-full object-cover object-center"
+                      />
+                    }
+                    className="absolute inset-0 h-full w-full"
+                  />
+                </div>
               </div>
-              <div className="px-4 py-3">
+              <div className="px-4 py-3 text-center">
                 <p className="text-sm font-semibold text-gray-800">{ex.label}</p>
                 <p className="text-xs text-gray-400 mt-0.5">{ex.desc}</p>
               </div>
