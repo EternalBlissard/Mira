@@ -8,6 +8,8 @@ import { uploadPhoto } from "@/lib/api";
 interface Props {
   onUpload: (url: string) => void;
   initialPreview?: string;
+  /** Smaller dropzone styling for start screen / sidebar */
+  compact?: boolean;
 }
 
 const MAX_SIZE = 10 * 1024 * 1024;
@@ -22,7 +24,7 @@ function dataURLtoFile(dataUrl: string, filename: string): File {
   return new File([arr], filename, { type: mime });
 }
 
-export default function PhotoUpload({ onUpload, initialPreview }: Props) {
+export default function PhotoUpload({ onUpload, initialPreview, compact = false }: Props) {
   const [mode, setMode] = useState<"file" | "camera">("file");
   const [preview, setPreview] = useState<string | null>(initialPreview ?? null);
   const [progress, setProgress] = useState<"idle" | "uploading" | "done" | "error">(
@@ -119,7 +121,8 @@ export default function PhotoUpload({ onUpload, initialPreview }: Props) {
         <div
           {...getRootProps()}
           className={[
-            "border-2 border-dashed rounded-lg p-6 text-center text-sm cursor-pointer transition-colors select-none",
+            "border-2 border-dashed rounded-lg text-center text-sm cursor-pointer transition-colors select-none",
+            compact ? "p-4" : "p-6",
             isDragActive
               ? "border-[var(--accent)] bg-[var(--accent)]/5 text-[var(--accent)]"
               : progress === "error"

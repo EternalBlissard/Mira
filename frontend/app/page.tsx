@@ -105,14 +105,14 @@ function CompareSliderCard({
             <img
               src={ex.before}
               alt={`${ex.label} - before`}
-              className="block h-full w-full object-contain object-center"
+              className="block h-full w-full object-cover object-center"
             />
           }
           itemTwo={
             <img
               src={ex.after}
               alt={`${ex.label} - after`}
-              className="block h-full w-full object-contain object-center"
+              className="block h-full w-full object-cover object-center"
             />
           }
           className="absolute inset-0 h-full w-full"
@@ -137,7 +137,7 @@ export default function LandingPage() {
           Upload a selfie, chat naturally, and preview makeup, hairstyles, and
           outfits in one conversation.
         </p>
-        <Link href="/chat" className="btn-primary mt-10">
+        <Link href="/chat/start" className="btn-primary mt-10">
           Try Mira now
           <span aria-hidden="true">&rarr;</span>
         </Link>
@@ -183,7 +183,7 @@ export default function LandingPage() {
         <p className="hero-body mx-auto text-[var(--text-secondary)] mb-6">
           Ready to find your look?
         </p>
-        <Link href="/chat" className="btn-primary">
+        <Link href="/chat/start" className="btn-primary">
           Start a session
           <span aria-hidden="true">&rarr;</span>
         </Link>
