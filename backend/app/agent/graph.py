@@ -20,6 +20,7 @@ log = logging.getLogger("mira.graph")
 
 MODEL_PRIORITY = [
     "nebius-endpoint/deepseek-ai-DeepSeek-V4-Pro",
+    "nebius-endpoint/moonshotai-Kimi-K2.6",
     "nvidia-endpoint/mistralai-mistral-large-3-675b-instruct-2512",
     "google-gemini/gemini-3.1-flash-lite",
 ]
