@@ -87,25 +87,35 @@ export default function LandingPage() {
               className="flex flex-col rounded-2xl overflow-hidden bg-white border border-gray-100 shadow-sm hover:shadow-lg transition-shadow duration-300"
             >
               <div className="flex flex-1 items-center justify-center bg-gray-50/80 px-4 py-8">
-                <div className="relative mx-auto aspect-[3/4] w-[min(33.333vw,100%)] max-w-full overflow-hidden rounded-lg shadow-sm ring-1 ring-gray-200/80">
-                  <ReactCompareSlider
-                    handle={<MiraCompareSliderHandle />}
-                    itemOne={
-                      <img
-                        src={ex.before}
-                        alt={`${ex.label} - before`}
-                        className="block h-full w-full object-cover object-center"
-                      />
-                    }
-                    itemTwo={
-                      <img
-                        src={ex.after}
-                        alt={`${ex.label} - after`}
-                        className="block h-full w-full object-cover object-center"
-                      />
-                    }
-                    className="absolute inset-0 h-full w-full"
-                  />
+                <div className="flex w-[min(33.333vw,100%)] max-w-full flex-col items-stretch">
+                  <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg shadow-sm ring-1 ring-gray-200/80">
+                    <ReactCompareSlider
+                      handle={<MiraCompareSliderHandle />}
+                      itemOne={
+                        <img
+                          src={ex.before}
+                          alt={`${ex.label} - before`}
+                          className="block h-full w-full object-cover object-center"
+                        />
+                      }
+                      itemTwo={
+                        <img
+                          src={ex.after}
+                          alt={`${ex.label} - after`}
+                          className="block h-full w-full object-cover object-center"
+                        />
+                      }
+                      className="absolute inset-0 h-full w-full"
+                    />
+                  </div>
+                  <div className="mt-2 flex justify-between px-0.5">
+                    <span className="text-[9px] font-semibold uppercase tracking-wide text-gray-500">
+                      Before
+                    </span>
+                    <span className="text-[9px] font-semibold uppercase tracking-wide text-gray-500">
+                      After
+                    </span>
+                  </div>
                 </div>
               </div>
               <div className="px-4 py-3 text-center">
