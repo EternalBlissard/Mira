@@ -11,10 +11,15 @@ const LABELS: Record<string, string> = {
   get_look_card: "Loading Look Card…",
 };
 
-const SLOW_TOOLS = new Set(["try_on_makeup", "try_on_clothes", "try_on_hairstyle"]);
+const SLOW_HINTS: Record<string, string> = {
+  analyze_beauty_profile: "This usually takes 20–30 seconds",
+  try_on_makeup: "This usually takes 10–30 seconds",
+  try_on_clothes: "This usually takes 10–30 seconds",
+  try_on_hairstyle: "This usually takes 10–30 seconds",
+};
 
 export default function ToolStatusBadge({ tool }: { tool: string }) {
-  const isSlowTool = SLOW_TOOLS.has(tool);
+  const slowHint = SLOW_HINTS[tool];
   return (
     <div className="flex flex-col gap-1 mb-2">
       <div className="flex items-center gap-2">
@@ -31,8 +36,8 @@ export default function ToolStatusBadge({ tool }: { tool: string }) {
           {LABELS[tool] ?? `Running ${tool}…`}
         </span>
       </div>
-      {isSlowTool && (
-        <p className="text-[10px] text-gray-400">This usually takes 10–30 seconds</p>
+      {slowHint && (
+        <p className="text-[10px] text-gray-400">{slowHint}</p>
       )}
     </div>
   );
