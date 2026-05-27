@@ -1,13 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PhotoUpload from "@/components/PhotoUpload";
-import ChatMessages from "@/components/ChatMessages";
+import SelfiePreviewCard from "@/components/SelfiePreviewCard";
 import ChatInput from "@/components/ChatInput";
 import {
   useChatSession,
-  SUGGESTED_PROMPTS,
+  SUGGESTED_PROMPT_CHIPS,
 } from "@/contexts/ChatSessionContext";
 
 export default function MiraStartScreen() {
@@ -15,32 +16,71 @@ export default function MiraStartScreen() {
   const uploadSectionRef = useRef<HTMLDivElement>(null);
   const [showUpload, setShowUpload] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [justBecameReady, setJustBecameReady] = useState(false);
 
   const {
     pendingImageUrl,
     uploadedImageUrl,
-    messages,
     isStreaming,
     isRestoring,
     sendMessage,
-    retryLast,
     sessionId,
     handlePhotoUploaded,
     handleRetake,
     confirmAndEnterWorkspace,
   } = useChatSession();
 
-  const awaitingConfirm = !!pendingImageUrl && !uploadedImageUrl;
+  const photoReady = !!pendingImageUrl;
 
-  const handleConfirmAndGo = () => {
-    setExiting(true);
-    confirmAndEnterWorkspace();
-    setTimeout(() => {
-      router.push("/chat/workspace");
-    }, 200);
-  };
+  const enterWorkspaceIfNeeded = useCallback(() => {
+    if (pendingImageUrl && !uploadedImageUrl) {
+      setExiting(true);
+      confirmAndEnterWorkspace();
+      setTimeout(() => {
+        router.push("/chat/workspace");
+      }, 200);
+      return true;
+    }
+    if (uploadedImageUrl) {
+      setExiting(true);
+      setTimeout(() => {
+        router.push("/chat/workspace");
+      }, 200);
+      return true;
+    }
+    return false;
+  }, [pendingImageUrl, uploadedImageUrl, confirmAndEnterWorkspace, router]);
 
-  const scrollToUpload = () => {
+  const handleSendWithWorkspace = useCallback(
+    (text: string) => {
+      enterWorkspaceIfNeeded();
+      sendMessage(text);
+    },
+    [enterWorkspaceIfNeeded, sendMessage],
+  );
+
+  const handlePhotoUploadedAndClose = useCallback(
+    (url: string) => {
+      handlePhotoUploaded(url);
+      setShowUpload(false);
+      setIsUploading(false);
+      setJustBecameReady(true);
+      window.setTimeout(() => setJustBecameReady(false), 600);
+    },
+    [handlePhotoUploaded],
+  );
+
+  const handleChangePhoto = useCallback(() => {
+    handleRetake();
+    setShowUpload(true);
+    setIsUploading(false);
+    requestAnimationFrame(() => {
+      uploadSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [handleRetake]);
+
+  const openUpload = () => {
     setShowUpload(true);
     requestAnimationFrame(() => {
       uploadSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -59,112 +99,115 @@ export default function MiraStartScreen() {
 
   return (
     <main className="landing-page min-h-screen flex flex-col">
+      <nav
+        className={`start-page-nav w-full max-w-lg mx-auto shrink-0 ${
+          photoReady ? "start-page-nav--compact px-4" : "px-4 pt-4 pb-1"
+        }`}
+      >
+        <Link
+          href="/"
+          className="font-display text-xl font-semibold text-[var(--text-primary)] hover:text-[var(--accent)] transition-colors"
+        >
+          Mira
+        </Link>
+      </nav>
+
       <div
-        className={`flex-1 flex flex-col items-center justify-center px-4 py-10 transition-opacity duration-200 ${
+        className={`flex-1 flex flex-col items-center justify-start overflow-y-auto pt-2 pb-8 transition-opacity duration-200 ${
           exiting ? "opacity-0" : "opacity-100"
         }`}
       >
-        <div className="w-full max-w-lg flex flex-col items-center gap-6">
-          <header className="text-center space-y-2">
-            <h1 className="font-display text-5xl md:text-6xl font-semibold text-[var(--text-primary)] tracking-tight">
+        <div
+          className={`start-shell flex flex-col items-center ${
+            photoReady ? "start-shell--ready gap-3" : "gap-4"
+          }`}
+        >
+          <header
+            className={`text-center space-y-1 ${photoReady ? "start-header--compact" : ""}`}
+          >
+            <h1 className="start-title font-display font-semibold text-[var(--text-primary)] tracking-tight">
               Mira
             </h1>
-            <p className="text-lg text-[var(--accent)] font-medium">
+            <p className="start-subtitle text-[var(--accent)]">
               Your AI beauty stylist
             </p>
-            <p className="text-sm text-[var(--text-secondary)] max-w-md leading-relaxed">
-              Upload a selfie and explore makeup, hairstyles, and outfits in one
-              conversation.
+            <p className="start-body text-[var(--text-secondary)] max-w-md mx-auto">
+              Upload a selfie and explore looks together
             </p>
           </header>
 
-          <div className="w-full rounded-3xl bg-white/70 backdrop-blur-md shadow-[var(--shadow-soft)] border border-white/80 p-6 space-y-4">
-            {!showUpload && !awaitingConfirm ? (
-              <button
-                type="button"
-                onClick={scrollToUpload}
-                className="btn-primary w-full justify-center"
-              >
-                Upload a selfie
-              </button>
-            ) : null}
-
-            {showUpload && !awaitingConfirm && (
-              <div ref={uploadSectionRef} className="space-y-3">
+          <div
+            className={`start-upload-card ${
+              photoReady ? "start-upload-card--ready" : ""
+            }`}
+          >
+            <div
+              ref={uploadSectionRef}
+              className={[
+                "flex flex-col justify-center",
+                photoReady
+                  ? "py-0"
+                  : showUpload
+                    ? "start-upload-slot--picking"
+                    : "start-upload-slot--idle",
+              ].join(" ")}
+            >
+              {photoReady && pendingImageUrl ? (
+                <SelfiePreviewCard
+                  imageUrl={pendingImageUrl}
+                  onChangePhoto={handleChangePhoto}
+                />
+              ) : isUploading && showUpload ? (
+                <p className="start-upload-analyzing">Mira is analyzing your photo…</p>
+              ) : showUpload ? (
                 <PhotoUpload
                   key={sessionId}
-                  onUpload={handlePhotoUploaded}
+                  variant="start"
+                  onUpload={handlePhotoUploadedAndClose}
+                  onUploadingChange={setIsUploading}
                   compact
+                  hideInlinePreview
                 />
-              </div>
-            )}
-
-            {awaitingConfirm && pendingImageUrl && (
-              <div className="space-y-3 pt-1">
-                <div className="rounded-2xl overflow-hidden border border-[var(--border)] aspect-[3/4] max-h-64 mx-auto w-full max-w-xs">
-                  <img
-                    src={pendingImageUrl}
-                    alt="Your selfie preview"
-                    className="w-full h-full object-cover object-top"
-                  />
-                </div>
-                <p className="text-sm text-center text-[var(--text-secondary)]">
-                  Look good?
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={handleConfirmAndGo}
-                    className="flex-1 py-2.5 rounded-full bg-[var(--accent)] text-white text-sm font-medium hover:opacity-90 transition-opacity"
-                  >
-                    Yes, use this
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleRetake}
-                    className="flex-1 py-2.5 rounded-full border border-[var(--border)] text-sm text-[var(--text-secondary)] hover:border-[var(--accent)] transition-colors"
-                  >
-                    Retake
-                  </button>
-                </div>
-              </div>
-            )}
+              ) : (
+                <button
+                  type="button"
+                  onClick={openUpload}
+                  className="btn-primary start-cta-pulse w-full justify-center"
+                >
+                  Start with a selfie
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-2">
-            {SUGGESTED_PROMPTS.map((prompt) => (
-              <button
-                key={prompt}
-                type="button"
-                onClick={() => sendMessage(prompt)}
-                disabled={isStreaming}
-                className="text-xs px-3 py-1.5 rounded-full border border-[var(--border)] bg-white/60 text-[var(--text-secondary)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors disabled:opacity-50"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
-
-          {messages.length > 0 && (
-            <div className="w-full max-h-64 flex flex-col gap-3">
-              <ChatMessages
-                messages={messages}
-                retryLast={retryLast}
-                className="px-1 max-h-48"
-                maxBubbleWidth="85%"
+          {photoReady && (
+            <div
+              className="start-post-upload"
+              data-animate={justBecameReady ? "enter-ready" : undefined}
+            >
+              <p className="start-ready-line">✨ Ready to explore your look</p>
+              <div className="start-chips">
+                {SUGGESTED_PROMPT_CHIPS.map(({ label, send }) => (
+                  <button
+                    key={send}
+                    type="button"
+                    onClick={() => handleSendWithWorkspace(send)}
+                    disabled={isStreaming}
+                    className="start-chip"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <ChatInput
+                onSend={handleSendWithWorkspace}
+                isStreaming={isStreaming}
+                requireImage={false}
+                placeholder="Ask Mira about makeup, outfits, or hairstyles…"
+                variant="start"
               />
             </div>
           )}
-
-          <div className="w-full">
-            <ChatInput
-              onSend={sendMessage}
-              isStreaming={isStreaming}
-              requireImage={false}
-              placeholder="Or describe the look you want…"
-              variant="start"
-            />
-          </div>
         </div>
       </div>
     </main>

@@ -9,6 +9,7 @@ interface Props {
   hasImage?: boolean;
   placeholder?: string;
   variant?: "default" | "start" | "workspace";
+  className?: string;
 }
 
 export default function ChatInput({
@@ -18,6 +19,7 @@ export default function ChatInput({
   hasImage = false,
   placeholder = "Ask Mira…",
   variant = "default",
+  className = "",
 }: Props) {
   const [input, setInput] = useState("");
 
@@ -30,12 +32,33 @@ export default function ChatInput({
     setInput("");
   };
 
+  if (variant === "start") {
+    return (
+      <div className={`start-composer ${className}`.trim()}>
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && !e.shiftKey && handleSend()}
+          placeholder={placeholder}
+          disabled={isStreaming || imageBlocked}
+          className="start-composer-input"
+        />
+        <button
+          type="button"
+          onClick={handleSend}
+          disabled={!canSend}
+          className="start-composer-send"
+        >
+          Send
+        </button>
+      </div>
+    );
+  }
+
   const wrapperClass =
     variant === "workspace"
-      ? "workspace-composer-input flex gap-2"
-      : variant === "start"
-        ? "flex gap-2 bg-white/80 backdrop-blur-sm rounded-full border border-[var(--border)] px-3 py-2 shadow-sm"
-        : "border-t border-[var(--border)] px-4 py-3 flex gap-2 bg-white";
+      ? `workspace-composer-input flex gap-2 ${className}`.trim()
+      : `border-t border-[var(--border)] px-4 py-3 flex gap-2 bg-white ${className}`.trim();
 
   return (
     <div className={wrapperClass}>

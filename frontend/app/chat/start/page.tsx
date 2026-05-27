@@ -7,14 +7,14 @@ import { useChatSession } from "@/contexts/ChatSessionContext";
 
 export default function ChatStartPage() {
   const router = useRouter();
-  const { uploadedImageUrl, isRestoring } = useChatSession();
+  const { uploadedImageUrl, messages, isRestoring } = useChatSession();
 
   useEffect(() => {
     if (isRestoring) return;
-    if (uploadedImageUrl) {
+    if (uploadedImageUrl && messages.length > 0) {
       router.replace("/chat/workspace");
     }
-  }, [uploadedImageUrl, isRestoring, router]);
+  }, [uploadedImageUrl, messages.length, isRestoring, router]);
 
   return <MiraStartScreen />;
 }

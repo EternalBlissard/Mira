@@ -23,6 +23,14 @@ export const SUGGESTED_PROMPTS = [
   "Recommend colors for my skin tone",
 ] as const;
 
+/** Short chip labels on start screen; `send` is the message payload. */
+export const SUGGESTED_PROMPT_CHIPS: { label: string; send: (typeof SUGGESTED_PROMPTS)[number] }[] = [
+  { label: "wedding glam", send: "Give me a wedding look" },
+  { label: "soft glam", send: "Try soft glam makeup" },
+  { label: "curtain bangs", send: "Show curtain bangs" },
+  { label: "colors for my skin", send: "Recommend colors for my skin tone" },
+];
+
 interface ChatSessionContextValue {
   pendingImageUrl: string | null;
   uploadedImageUrl: string | null;
@@ -126,7 +134,7 @@ export function ChatSessionProvider({ children }: { children: ReactNode }) {
     resetSession,
     sessionId,
   } = useChat(
-    uploadedImageUrl,
+    uploadedImageUrl ?? pendingImageUrl,
     (result) => {
       setTryOnResults((prev) => [...prev, result]);
     },
