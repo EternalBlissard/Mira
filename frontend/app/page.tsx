@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { ReactCompareSliderHandle } from "react-compare-slider";
+import MiraCompareSliderHandle from "@/components/MiraCompareSliderHandle";
 
 const ReactCompareSlider = dynamic(
   () => import("react-compare-slider").then((m) => m.ReactCompareSlider),
@@ -89,18 +89,7 @@ export default function LandingPage() {
               <div className="flex flex-1 items-center justify-center bg-gray-50/80 px-4 py-8">
                 <div className="relative mx-auto aspect-[3/4] w-[min(33.333vw,100%)] max-w-full overflow-hidden rounded-lg shadow-sm ring-1 ring-gray-200/80">
                   <ReactCompareSlider
-                    handle={
-                      <ReactCompareSliderHandle
-                        buttonStyle={{
-                          backdropFilter: "none",
-                          background: "white",
-                          border: "2px solid rgba(0,0,0,0.1)",
-                          color: "#333",
-                          boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
-                        }}
-                        linesStyle={{ opacity: 0.3, width: 2 }}
-                      />
-                    }
+                    handle={<MiraCompareSliderHandle />}
                     itemOne={
                       <img
                         src={ex.before}
