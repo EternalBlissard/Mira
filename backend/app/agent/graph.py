@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import logging
@@ -13,6 +14,7 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from app.agent.state import MiraState
 from app.agent.tools import ALL_TOOLS
 from app.agent.prompts import MIRA_SYSTEM_PROMPT
+from app.timeouts import LLM_TOTAL_TIMEOUT
 
 log = logging.getLogger("mira.graph")
 
@@ -47,9 +49,21 @@ async def _try_llm_with_fallback(messages: list, tools: list) -> tuple:
         try:
             log.info("Trying model: %s", model_name)
             llm = _get_llm(model_name).bind_tools(tools)
-            response = await llm.ainvoke(messages)
+            response = await asyncio.wait_for(
+                llm.ainvoke(messages),
+                timeout=LLM_TOTAL_TIMEOUT,
+            )
             log.info("Success with: %s", model_name)
             return response, model_name
+        except asyncio.TimeoutError:
+            log.warning(
+                "Model %s timed out after %.0fs",
+                model_name,
+                LLM_TOTAL_TIMEOUT,
+            )
+            last_err = TimeoutError(
+                f"{model_name} exceeded {LLM_TOTAL_TIMEOUT:.0f}s total limit"
+            )
         except Exception as e:
             log.warning("Model %s failed: %s", model_name, str(e)[:120])
             last_err = e

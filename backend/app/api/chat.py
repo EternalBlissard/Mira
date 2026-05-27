@@ -1,7 +1,11 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import time
+from collections.abc import AsyncIterator
+from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -9,8 +13,52 @@ from sse_starlette.sse import EventSourceResponse
 from langchain_core.messages import HumanMessage
 
 from app.agent import graph as graph_module
+from app.timeouts import LLM_IDLE_TIMEOUT, TOOL_IDLE_TIMEOUT
 
 log = logging.getLogger("mira.chat")
+
+
+class StreamIdleTimeoutError(asyncio.TimeoutError):
+    """Raised when the agent stream is silent longer than the active idle limit."""
+
+    def __init__(self, phase: str, limit: float) -> None:
+        self.phase = phase
+        self.limit = limit
+        super().__init__(f"No stream activity for {limit:.0f}s during {phase} phase")
+
+
+async def _astream_events_with_idle_timeout(
+    initial_state: dict,
+    config: dict,
+) -> AsyncIterator[dict[str, Any]]:
+    """Wrap graph.astream_events; reset idle clock on every event."""
+    in_tool = False
+    last_activity = time.monotonic()
+    agen = graph_module.graph.astream_events(
+        initial_state,
+        config=config,
+        version="v2",
+    )
+
+    while True:
+        limit = TOOL_IDLE_TIMEOUT if in_tool else LLM_IDLE_TIMEOUT
+        remaining = limit - (time.monotonic() - last_activity)
+        if remaining <= 0:
+            phase = "tool" if in_tool else "llm"
+            raise StreamIdleTimeoutError(phase, limit)
+
+        try:
+            event = await asyncio.wait_for(agen.__anext__(), timeout=remaining)
+        except StopAsyncIteration:
+            return
+
+        last_activity = time.monotonic()
+        kind = event.get("event", "")
+        if kind == "on_tool_start":
+            in_tool = True
+        elif kind == "on_tool_end":
+            in_tool = False
+        yield event
 router = APIRouter()
 
 
@@ -32,11 +80,10 @@ async def chat(request: ChatRequest):
     }
 
     async def event_generator():
+        stream_config = {"configurable": {"thread_id": request.session_id}}
         try:
-            async for event in graph_module.graph.astream_events(
-                initial_state,
-                config={"configurable": {"thread_id": request.session_id}},
-                version="v2",
+            async for event in _astream_events_with_idle_timeout(
+                initial_state, stream_config
             ):
                 kind = event["event"]
                 if kind == "on_chat_model_stream":
@@ -70,6 +117,16 @@ async def chat(request: ChatRequest):
                         "makeup_type": output.get("makeup_type", "") if isinstance(output, dict) else "",
                         "color": output.get("color", "") if isinstance(output, dict) else "",
                     })}
+        except StreamIdleTimeoutError as e:
+            log.warning("Stream idle timeout (%s phase, %.0fs)", e.phase, e.limit)
+            yield {
+                "event": "error",
+                "data": json.dumps({
+                    "error": str(e)[:200],
+                    "code": "stream_idle_timeout",
+                    "phase": e.phase,
+                }),
+            }
         except Exception as e:
             log.exception("Stream error")
             yield {"event": "error", "data": json.dumps({"error": str(e)[:200]})}
