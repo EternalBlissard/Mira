@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Message, TryOnResult, SavedItem } from "@/lib/types";
+import type { BeautyProfile, Message, TryOnResult, SavedItem } from "@/lib/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const SESSION_KEY = "mira_session_id";
@@ -21,7 +21,9 @@ export function useChat(
     userImageUrl: string;
     tryOnResults: TryOnResult[];
     savedItems: SavedItem[];
+    beautyProfile: BeautyProfile | null;
   }) => void,
+  onBeautyProfileUpdated?: (profile: BeautyProfile | null) => void,
 ) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -34,10 +36,26 @@ export function useChat(
   onLookCardAddRef.current = onLookCardAdd;
   const onSessionRestoredRef = useRef(onSessionRestored);
   onSessionRestoredRef.current = onSessionRestored;
+  const onBeautyProfileUpdatedRef = useRef(onBeautyProfileUpdated);
+  onBeautyProfileUpdatedRef.current = onBeautyProfileUpdated;
 
   const lastUserText = useRef<string>("");
   const lastTryOnUrl = useRef<string>("");
   const restoredRef = useRef(false);
+
+  const refreshBeautyProfile = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/session/${sessionId.current}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const profile = (data.beauty_profile as BeautyProfile) || null;
+      onBeautyProfileUpdatedRef.current?.(
+        profile && Object.keys(profile).length > 0 ? profile : null,
+      );
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   // Restore session from backend on mount
   useEffect(() => {
@@ -82,11 +100,20 @@ export function useChat(
           }),
         );
 
+        const beautyProfile =
+          data.beauty_profile && Object.keys(data.beauty_profile).length > 0
+            ? (data.beauty_profile as BeautyProfile)
+            : null;
+
         onSessionRestoredRef.current?.({
           userImageUrl: data.user_image_url || "",
           tryOnResults,
           savedItems,
+          beautyProfile,
         });
+        if (beautyProfile) {
+          onBeautyProfileUpdatedRef.current?.(beautyProfile);
+        }
       } catch {
         // Network error — start fresh
       } finally {
@@ -237,6 +264,7 @@ export function useChat(
                   ),
                 );
                 setIsStreaming(false);
+                void refreshBeautyProfile();
               } else if (currentEventType === "error") {
                 const msg = payload.message ?? "Mira hit an error.";
                 setError(msg);
@@ -274,7 +302,7 @@ export function useChat(
         setIsStreaming(false);
       }
     },
-    [imageUrl, isStreaming, onTryOnResult, onLookCardAdd],
+    [imageUrl, isStreaming, refreshBeautyProfile],
   );
 
   const retryLast = useCallback(() => {
