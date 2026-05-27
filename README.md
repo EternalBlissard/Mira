@@ -4,6 +4,10 @@ Mira is an AI-powered beauty consultant that combines **Perfect Corp's** virtual
 
 Upload a selfie → chat with Mira → get skin analysis, product recommendations, virtual try-ons (makeup, clothing, hairstyles) → save favorites to a Look Card PDF.
 
+## Live demo
+
+**[https://mira-lilac-ten.vercel.app/](https://mira-lilac-ten.vercel.app/)** — deployed frontend on Vercel.
+
 ---
 
 ## Architecture
