@@ -3,18 +3,48 @@
 @tailwind utilities;
 
 :root {
-  --bg-primary: #faf9f7;
+  --bg-primary: #f7f4f0;
   --bg-chat: #ffffff;
-  --accent: #e84393;
-  --accent-hover: #d63384;
-  --text-primary: #2d3436;
-  --text-secondary: #636e72;
-  --border: #e0e0e0;
+  --surface-tint: #efe8e2;
+  --accent: #9b5966;
+  --accent-hover: #844a55;
+  --text-primary: #2a2826;
+  --text-secondary: #5c5652;
+  --text-muted: #8a827c;
+  --border: #ddd5cc;
+  --shadow-soft: 0 8px 32px rgba(42, 40, 38, 0.08);
 }
 
 body {
   background-color: var(--bg-primary);
   color: var(--text-primary);
+}
+
+.font-display {
+  font-family: var(--font-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.hero-copy {
+  max-width: 860px;
+  margin-inline: auto;
+}
+
+.compare-card {
+  width: min(100%, 320px);
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .compare-card {
+    width: min(100%, 360px);
+  }
+}
+
+.compare-frame {
+  width: 100%;
+  max-height: min(52vh, 480px);
+  aspect-ratio: 3 / 4;
+  margin-inline: auto;
 }
 
 .scrollbar-thin::-webkit-scrollbar {

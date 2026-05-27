@@ -21,12 +21,12 @@ export default function MiraCompareSliderHandle() {
 
   const lineStyle: CSSProperties = {
     flexGrow: 1,
-    height: portrait ? 2 : "100%",
-    width: portrait ? "100%" : 2,
-    backgroundColor: "rgba(255, 255, 255, 0.85)",
+    height: portrait ? 3 : "100%",
+    width: portrait ? "100%" : 3,
+    backgroundColor: "rgba(255, 255, 255, 0.95)",
     pointerEvents: "auto",
-    boxShadow: "0 0 4px rgba(0,0,0,.35)",
-    opacity: 0.35,
+    boxShadow: "0 0 6px rgba(0, 0, 0, 0.45)",
+    opacity: 1,
   };
 
   const buttonStyle: CSSProperties = {
@@ -36,19 +36,19 @@ export default function MiraCompareSliderHandle() {
     justifyContent: "center",
     gap: "0.35rem",
     flexShrink: 0,
-    width: "2.75rem",
-    height: "2.75rem",
+    width: "3.25rem",
+    height: "3.25rem",
     borderRadius: "50%",
-    border: "2px solid rgba(0,0,0,0.1)",
+    border: "2px solid rgba(0, 0, 0, 0.22)",
     background: "white",
-    color: "#374151",
+    color: "#2a2826",
     pointerEvents: "auto",
-    boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+    boxShadow: "0 4px 14px rgba(0, 0, 0, 0.22)",
     transform: portrait ? "rotate(90deg)" : undefined,
   };
 
   const arrowStyle: CSSProperties = {
-    fontSize: "0.8rem",
+    fontSize: "0.95rem",
     fontWeight: 700,
     lineHeight: 1,
     userSelect: "none",
